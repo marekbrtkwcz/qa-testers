@@ -8,7 +8,10 @@ import assert from 'node:assert/strict';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pluginRoot = path.join(root, '.vibe', 'plugins');
 const errors = [];
-const counts = { plugins: 0, skills: 0, agents: 0, resourceRefs: 0, hooks: 0, hookSmokeTests: 0 };
+const counts = { plugins: 0, skills: 0, agents: 0, resourceRefs: 0, hooks: 0, hookSmokeTests: 0, guides: 0, guideRefs: 0 };
+const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
+// Minimum k6 version required for `k6 x mcp` (qa_k6 in .vibe/config.toml)
+const K6_MIN_VERSION = [0, 50, 0];
 
 function fail(message) {
   errors.push(message);
@@ -63,8 +66,69 @@ function checkPlugins() {
       continue;
     }
     const manifest = parseJson(manifestPath);
-    if (manifest && manifest.name !== directory) fail(`${manifestPath}: name does not match folder`);
+    if (manifest) {
+      if (manifest.name !== directory) fail(`${manifestPath}: name does not match folder`);
+      if (typeof manifest.version !== 'string' || !SEMVER.test(manifest.version)) {
+        fail(`${manifestPath}: version missing or not semver (got ${JSON.stringify(manifest.version)})`);
+      }
+      if (typeof manifest.description !== 'string' || !manifest.description.trim()) {
+        fail(`${manifestPath}: description missing or empty`);
+      }
+      if (!Array.isArray(manifest.keywords) || manifest.keywords.length === 0) {
+        fail(`${manifestPath}: keywords missing or empty array`);
+      } else {
+        const seen = new Set();
+        const duplicates = new Set();
+        for (const keyword of manifest.keywords) {
+          if (seen.has(keyword)) duplicates.add(keyword);
+          seen.add(keyword);
+        }
+        for (const keyword of duplicates) fail(`${manifestPath}: duplicate keyword ${JSON.stringify(keyword)}`);
+      }
+    }
     counts.plugins += 1;
+  }
+}
+
+function checkGuideReferences() {
+  const directories = fs.readdirSync(pluginRoot, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+  for (const directory of directories) {
+    const pluginDirectory = path.join(pluginRoot, directory);
+    const readmePath = path.join(pluginDirectory, 'README.md');
+    const guidePath = path.join(pluginDirectory, 'GUIDE.md');
+    if (!fs.existsSync(readmePath)) continue;
+    const lines = read(readmePath).split(/\r?\n/);
+
+    if (fs.existsSync(guidePath)) {
+      counts.guides += 1;
+      const text = lines.join('\n');
+      if (/\bno guides?\b/i.test(text) || /without (?:any )?guides?\b/i.test(text)) {
+        fail(`${readmePath}: claims no guides but ${guidePath} exists`);
+      }
+    }
+
+    const guidesSection = lines.findIndex((line) => /^##\s+Guides?\s*$/i.test(line));
+    if (guidesSection < 0) continue;
+    const section = [];
+    for (let index = guidesSection + 1; index < lines.length && !/^##\s/.test(lines[index]); index += 1) {
+      section.push(lines[index]);
+    }
+    const referenced = [];
+    for (const line of section) {
+      for (const match of line.matchAll(/([\w./-]*GUIDE\.md)\b/gi)) referenced.push(match[1]);
+    }
+    for (const ref of referenced) {
+      counts.guideRefs += 1;
+      if (!fs.existsSync(path.resolve(pluginDirectory, ref))) {
+        fail(`${readmePath}: Guides section references missing file ${ref}`);
+      }
+    }
+    if (fs.existsSync(guidePath) && !referenced.some((ref) => path.resolve(pluginDirectory, ref) === guidePath)) {
+      fail(`${readmePath}: has a Guides section but does not list ${guidePath}`);
+    }
   }
 }
 
@@ -74,7 +138,8 @@ function checkSkills() {
   for (const file of files) {
     const fields = frontmatter(file);
     for (const key of ['name', 'description', 'user-invocable']) {
-      if (!fields[key]) fail(`${file}: missing ${key}`);
+      if (fields[key] === undefined) fail(`${file}: missing ${key}`);
+      else if (!fields[key].trim()) fail(`${file}: empty ${key}`);
     }
     if (fields.name && fields.name !== path.basename(path.dirname(file))) {
       fail(`${file}: frontmatter name does not match folder`);
@@ -185,7 +250,7 @@ function checkMcp(agentFiles) {
         const prefix = `${packageName}@`;
         const packageArg = args.find((arg) => typeof arg === 'string' && arg.startsWith(prefix));
         const version = packageArg?.slice(prefix.length) || '';
-        if (command !== 'npx' || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) {
+        if (command !== 'npx' || !SEMVER.test(version)) {
           fail(`${name}: expected npx with ${packageName} pinned to an exact version`);
         }
       }
@@ -208,6 +273,50 @@ function checkMcp(agentFiles) {
     }
   }
   return names;
+}
+
+function parseK6Version(output) {
+  // Handles formats like: k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)
+  // and older ones like:  k6 v0.50.0 (go1.21.6, linux/amd64)
+  const match = output.match(/k6\s+v(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?/);
+  if (!match) return null;
+  return { numeric: [Number(match[1]), Number(match[2]), Number(match[3])], prerelease: match[4] || '' };
+}
+
+function compareNumericVersions(a, b) {
+  for (let index = 0; index < 3; index += 1) {
+    if (a[index] !== b[index]) return a[index] - b[index];
+  }
+  return 0;
+}
+
+function checkK6Version() {
+  const result = spawnSync('k6', ['version'], { encoding: 'utf8', timeout: 10000 });
+  if (result.error) {
+    if (result.error.code === 'ENOENT') {
+      console.log('k6 is not installed (not found on PATH); skipping k6 minimum version check');
+      return;
+    }
+    fail(`k6 version: failed to run k6: ${result.error.message}`);
+    return;
+  }
+  if (result.status !== 0) {
+    fail(`k6 version: exited with status ${result.status}: ${(result.stderr || '').trim()}`);
+    return;
+  }
+  const output = `${result.stdout || ''}\n${result.stderr || ''}`;
+  const version = parseK6Version(output);
+  if (!version) {
+    fail(`k6 version: could not parse version from output: ${JSON.stringify(output.trim())}`);
+    return;
+  }
+  const order = compareNumericVersions(version.numeric, K6_MIN_VERSION);
+  // A prerelease of the minimum version itself (e.g. v0.50.0-rc1) is below the minimum
+  const belowMinimum = order < 0 || (order === 0 && version.prerelease !== '');
+  if (belowMinimum) {
+    const rendered = `v${version.numeric.join('.')}${version.prerelease ? `-${version.prerelease}` : ''}`;
+    fail(`k6 ${rendered} is below the minimum v${K6_MIN_VERSION.join('.')} required for k6 x mcp (qa_k6 in .vibe/config.toml)`);
+  }
 }
 
 function checkGeneratedArtifacts() {
@@ -525,10 +634,12 @@ function checkHookSmokeTests(skillsByName, registrations) {
 
 try {
   checkPlugins();
+  checkGuideReferences();
   const skillsByName = checkSkills();
   checkAlwaysOnInvariantParity(skillsByName);
   const agentFiles = checkAgents();
   checkMcp(agentFiles);
+  checkK6Version();
   checkGeneratedArtifacts();
   checkResources();
   const hookRegistrations = checkHooks();
@@ -542,4 +653,4 @@ if (errors.length) {
   for (const error of errors) console.error(`- ${error}`);
   process.exit(1);
 }
-console.log(`Validation passed: ${counts.plugins} plugins, ${counts.skills} skills, ${counts.agents} agents, ${counts.resourceRefs} resource refs, ${counts.hooks} hooks, ${counts.hookSmokeTests} hook smoke tests.`);
+console.log(`Validation passed: ${counts.plugins} plugins, ${counts.skills} skills, ${counts.agents} agents, ${counts.resourceRefs} resource refs, ${counts.hooks} hooks, ${counts.hookSmokeTests} hook smoke tests, ${counts.guides} guides, ${counts.guideRefs} guide refs.`);

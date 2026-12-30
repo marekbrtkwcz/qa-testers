@@ -1,8 +1,9 @@
 ---
 name: creating-hooks
-description: "Creates lifecycle hooks: small scripts the host runs at session start, before or after a tool call, on prompt submit or at stop, to log, add context, warn or block deterministically. Covers GitHub Copilot `hooks.json`, Claude Code hooks in settings or a plugin, OpenAI Codex `.codex/hooks.json`, and this collection's per-host hook source. Use when a guardrail must hold regardless of what the model decides (block a dangerous command such as git push or rm -rf, check a file after every edit, inject context at start), when porting a hook between tools, or when a hook is slow, noisy or blocks the wrong things. For guidance the agent may weigh, use `creating-instructions`."
+description: "Creates lifecycle hooks: small scripts the host runs at session start, before or after a tool call, on prompt submit or at stop, to log, add context, warn or block deterministically. Covers GitHub Copilot `hooks.json`, Claude Code hooks in settings or a plugin, OpenAI Codex `.codex/hooks.json`, and this project's Vibe hooks (`ai.mistral.vibe/hooks.toml`). Use when a guardrail must hold regardless of what the model decides (block a dangerous command such as git push or rm -rf, check a file after every edit, inject context at start), when porting a hook between tools, or when a hook is slow, noisy or blocks the wrong things. For guidance the agent may weigh, use `creating-instructions`."
 argument-hint: "What the hook must enforce or record, the lifecycle event, allow/warn/deny behaviour, target tools and operating systems"
 user-invocable: true
+disable-model-invocation: false
 ---
 
 # Creating Hooks
@@ -13,10 +14,10 @@ A hook is code the host runs at a lifecycle point, outside the model's control. 
 
 | Writing for | Source | Check |
 | --- | --- | --- |
-| **This collection** | `src/hooks/<name>/` with `hook.yaml` (`name`, `title`, `description`, `hosts: [copilot, claude]`), a `copilot/` and a `claude/` implementation, and optional shared config (see the repository's `CONTRIBUTING.md`, "Hooks") | `npm run validate`; pipe a sample event into the Claude Code script; run the Copilot script with a sample payload |
+| **This project** | `.vibe/plugins/<plugin>/ai.mistral.vibe/hooks.toml` (`[[hooks]]` with `name`, `type`, `command`, `timeout`) plus the script under `.vibe/plugins/<plugin>/hooks/` | `node scripts/validate.mjs`; pipe a sample event into the hook script |
 | **A user's project** | The host's hook location, see [Per-host summary](#per-host-summary) | Trigger the event once with an allowed and once with a denied input |
 
-This collection publishes each Claude Code hook as its own opt-in plugin (scripts run with `node` and `${CLAUDE_PLUGIN_ROOT}`, so no shell or `jq` is needed) and each Copilot hook as a folder to copy into `.github/hooks/<name>/`. It ships no Codex hooks.
+In this project each hook is a `[[hooks]]` entry in a plugin's `ai.mistral.vibe/hooks.toml` whose script runs with `node "${PLUGIN_ROOT}/hooks/<script>.cjs"`, so no shell or `jq` is needed. The Copilot, Claude Code and Codex columns below apply to user projects.
 
 ## Decide that a hook is right
 
@@ -24,7 +25,7 @@ Use a hook when behaviour must be deterministic at a lifecycle point. Otherwise:
 
 ## Design rules
 
-- **Fail open.** Exit 0 and allow when input is missing, malformed or unexpected. A hook that crashes must not block work. This collection requires it.
+- **Fail open.** Exit 0 and allow when input is missing, malformed or unexpected. A hook that crashes must not block work. This project requires it.
 - **Observe, then warn, then block.** Start by logging; block only when the policy is stable and the message is clear.
 - **Fast.** Hooks on tool events run on every call. Keep them well under the timeout; filter by tool name as early as possible (a host matcher where supported, else the first lines of the script).
 - **Say why and what instead.** A denial names the rule and the safe alternative, in plain words. The agent reads it and adjusts.
@@ -55,7 +56,7 @@ Start from [`resources/hook-template-pack.md`](resources/hook-template-pack.md) 
 
 ### 5. Validate
 
-Run [`resources/hook-quality-checklist.md`](resources/hook-quality-checklist.md). In this collection, `npm run validate` passes.
+Run [`resources/hook-quality-checklist.md`](resources/hook-quality-checklist.md). In this project, `node scripts/validate.mjs` passes.
 
 ## Per-host summary
 
@@ -101,4 +102,4 @@ The Codex column comes from OpenAI's Claude-to-Codex migration reference (checke
 - Allow, warn and deny outputs and messages are defined and tested with sample payloads.
 - Malformed input exits 0 and allows; the script finishes well under its timeout.
 - Configuration, scripts and README agree on event, mode, timeout and prerequisites.
-- This collection: `src/hooks/<name>/` has `hook.yaml` and one folder per host listed in `hosts`, and `npm run validate` passes. A user's project: the hook fired once in the real host with the expected result.
+- This project: the hook is registered in `.vibe/plugins/<plugin>/ai.mistral.vibe/hooks.toml` with its script under `hooks/`, and `node scripts/validate.mjs` passes. A user's project: the hook fired once in the real host with the expected result.

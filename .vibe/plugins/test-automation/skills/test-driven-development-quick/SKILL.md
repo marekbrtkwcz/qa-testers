@@ -3,6 +3,7 @@ name: test-driven-development-quick
 description: 'Runs the red-green-refactor loop with a compact rule set for one small behavior or bug fix. Use for routine TDD on a single function or small change, or when the request asks to write the test first for something small. For larger features, legacy code, or a session that needs a cycle log, use test-driven-development.'
 argument-hint: 'The behavior to build or bug to fix, and the test runner already used in the project'
 user-invocable: true
+disable-model-invocation: false
 ---
 
 # Quick TDD

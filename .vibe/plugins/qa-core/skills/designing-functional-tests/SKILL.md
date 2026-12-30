@@ -3,6 +3,7 @@ name: designing-functional-tests
 description: 'Designs risk-based functional and regression test plans, manual test cases, and automation handoff packs from requirements, URLs, or exploratory notes. Use when a new feature or page needs a test plan or manual QA coverage before automation, turning feature descriptions into scenario catalogs, or converting exploratory findings into structured test assets.'
 argument-hint: 'Feature scope, requirements or URL, roles, environment, and whether you need a plan, cases, or regression scope'
 user-invocable: true
+disable-model-invocation: false
 ---
 
 # Designing Functional Tests

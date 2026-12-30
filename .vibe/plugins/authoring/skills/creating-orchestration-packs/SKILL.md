@@ -1,8 +1,9 @@
 ---
 name: creating-orchestration-packs
-description: "Creates orchestration packs: an orchestrator plus a few narrow subagents (explore, plan, implement, review, verify) with minimal tools per role and one shared handoff-packet contract, built so they run in GitHub Copilot (orchestrator agent with handoffs) and in Claude Code and OpenAI Codex (orchestrator as a command in the main conversation, since subagents there cannot start subagents). Covers this collection's `src/packs/` format and hand-written packs in a user's project. Use when one agent's role has grown too broad, when phases need different tools or a fresh context, when review must be independent of implementation, or when a pack fails validation because a handoff target does not resolve. For a single agent, use `creating-custom-agents`."
+description: "Creates orchestration packs: an orchestrator plus a few narrow subagents (explore, plan, implement, review, verify) with minimal tools per role and one shared handoff-packet contract, built so they run in GitHub Copilot (orchestrator agent with handoffs) and in Claude Code and OpenAI Codex (orchestrator as a command in the main conversation, since subagents there cannot start subagents). Covers hand-written packs in this Vibe-only project (agents under `.vibe/plugins/<plugin>/ai.mistral.vibe/agents/`) and in a user's project. Use when one agent's role has grown too broad, when phases need different tools or a fresh context, when review must be independent of implementation, or when a pack fails validation because a handoff target does not resolve. For a single agent, use `creating-custom-agents`."
 argument-hint: "The workflow to orchestrate, the roles it needs, which steps can run in parallel, and where artifacts should be written"
 user-invocable: true
+disable-model-invocation: false
 ---
 
 # Creating Orchestration Packs
@@ -25,19 +26,21 @@ So write orchestrator instructions that delegate **by role name** ("ask the Test
 
 ## Where you are writing
 
-**This collection** (see the repository's `CONTRIBUTING.md`, "Orchestration packs"):
+**This project** (Vibe-only — there is no `src/packs/` format and no build step):
 
 ```
-src/packs/<pack>/
-├── pack.yaml          name, title, description, orchestrator: <agent name>
-├── GUIDE.md           optional: how the workflow runs, step by step
-└── agents/<agent>.md  agent frontmatter + required `title` + optional `copilot:` block
+.vibe/plugins/<plugin>/
+├── plugin.json
+├── GUIDE.md                          optional: how the workflow runs, step by step
+└── ai.mistral.vibe/agents/
+    ├── <pack>-orchestrator.toml
+    └── <pack>-<role>.toml            one TOML per subagent
 ```
 
-- `title` is the agent's display name in Copilot and must be unique in the pack. `copilot.handoffs[].agent` and `copilot.agents` refer to titles and must resolve inside the pack (`npm run validate` fails otherwise; `agents: ["*"]` is allowed).
-- `copilot:` may hold only `handoffs`, `agents`, `user-invocable`, `argument-hint`, `target`, `mcp-servers`.
-- Agent names share one namespace with every other agent in the collection, because Codex keeps all agents in one folder. Prefix them with a short pack name (`uiapi-test-planner`).
-- The build publishes one plugin per pack: Copilot gets every agent including the orchestrator; Claude Code and Codex get the helpers as agents and the orchestrator as a command named after the pack, with a table mapping each title to the agent name to call.
+- Each agent is a Vibe agent TOML (`schema_version`, `agent_type`, `display_name`, `description`, `instructions`, `enabled_tools`); `display_name` must be unique across all plugins (`node scripts/validate.mjs` fails otherwise).
+- Agent file names share one namespace across the whole project, so prefix them with a short pack name (`uiapi-test-planner`).
+- In Vibe the orchestrator is a subagent that delegates by qualified name (`<plugin>:<agent>`) with `agents.spawn`; Vibe subagent sessions cannot spawn further subagents, so the orchestrator passes results between roles itself, and every handoff target must resolve to an existing agent in the plugin.
+- Edit the project-local files directly, then run `node scripts/validate.mjs`.
 
 **A user's project:** write the files yourself per host, from [`resources/orchestration-pack.template.md`](resources/orchestration-pack.template.md). For Claude Code and Codex, the orchestrator is a user-run skill (`creating-prompts`), not an agent.
 
@@ -66,7 +69,7 @@ If only one holds, write a single agent (`creating-custom-agents`).
 
 ### 2. Cut the roles
 
-Split by what a role needs and produces, not by topic. A common cut, in this collection's capability terms:
+Split by what a role needs and produces, not by topic. A common cut, in capability terms (Vibe agents declare `enabled_tools`; see `creating-custom-agents`):
 
 | Role | Scope | Capabilities |
 | --- | --- | --- |
@@ -77,7 +80,7 @@ Split by what a role needs and produces, not by topic. A common cut, in this col
 | Reviewer | Judges the output, edits nothing | `read`, `search` |
 | Runner | Runs tests, diagnoses, reports | `read`, `search`, `execute` |
 
-An agent that saves its packet to a file needs `edit` even though it writes no product code. `agent` matters only for the Copilot orchestrator; in Claude Code and Codex the orchestrator is a command and helpers cannot delegate.
+An agent that saves its packet to a file needs `edit` even though it writes no product code. In Vibe the orchestrator delegates with `agents.spawn`; in Claude Code and Codex the orchestrator is a command and helpers cannot delegate.
 
 ### 3. Fix the output contract
 
@@ -85,11 +88,11 @@ Every subagent returns the handoff packet: Objective, Inputs, Findings, Decision
 
 ### 4. Write the agents and the wiring
 
-Start from [`resources/orchestration-pack.template.md`](resources/orchestration-pack.template.md). For Copilot wiring, list the subagents in the orchestrator's `agents` and add `handoffs` with an action label, a short prompt that references the finished work, and `send: false`. Hide subagents from the picker with `user-invocable: false`.
+Start from [`resources/orchestration-pack.template.md`](resources/orchestration-pack.template.md). For Vibe wiring, the orchestrator's instructions name each subagent by its qualified name (`<plugin>:<agent>`) with `agents.spawn`. For Copilot in a user's project, list the subagents in the orchestrator's `agents` and add `handoffs` with an action label, a short prompt that references the finished work, and `send: false`; hide subagents from the picker with `user-invocable: false`.
 
 ### 5. Validate
 
-- This collection: `npm run validate` passes (titles, references, names unique across the collection). Add a `GUIDE.md` if the flow is not obvious.
+- This project: `node scripts/validate.mjs` passes (agent `display_name` values unique, references resolve). Add a `GUIDE.md` if the flow is not obvious.
 - Run [`resources/orchestration-quality-checklist.md`](resources/orchestration-quality-checklist.md).
 - Run the pack on one real task in each target host. Watch for an orchestrator that starts implementing, a subagent missing a tool that reports success anyway, vague handoff prompts, two agents doing the same work, and a `Gaps` section that is always empty.
 
@@ -107,7 +110,7 @@ Start from [`resources/orchestration-pack.template.md`](resources/orchestration-
 
 ## Resource map
 
-- [`resources/orchestration-pack.template.md`](resources/orchestration-pack.template.md): a minimal pack (orchestrator + two subagents) in this collection's format, with notes for a hand-written Copilot, Claude Code or Codex version. Read when starting.
+- [`resources/orchestration-pack.template.md`](resources/orchestration-pack.template.md): a minimal pack (orchestrator + two subagents) as Vibe agent TOMLs in this project, with notes for a hand-written Copilot, Claude Code or Codex version in a user's project. Read when starting.
 - [`resources/handoff-packet.md`](resources/handoff-packet.md): the output contract section by section, a worked example, and how it degrades. Read when writing subagent output rules.
 - [`resources/orchestration-quality-checklist.md`](resources/orchestration-quality-checklist.md): pre-ship checks for naming, capabilities, wiring, contract and the live run. Read before handing off.
 
@@ -127,5 +130,5 @@ Start from [`resources/orchestration-pack.template.md`](resources/orchestration-
 - No subagent depends on calling another subagent.
 - Capabilities are minimal per role; agents that run commands have `execute`, read-only roles have no `edit`.
 - Every subagent returns the same packet shape, including `Gaps`; artifacts go to one agreed folder.
-- This collection: `pack.yaml` names the orchestrator, every agent has a unique `title`, every Copilot reference resolves, agent names are prefixed and unique, and `npm run validate` passes.
+- This project: every agent has a unique `display_name`, agent file names are prefixed and unique, every handoff target resolves to an existing agent in the plugin, and `node scripts/validate.mjs` passes.
 - The pack ran on one real task in each target host.

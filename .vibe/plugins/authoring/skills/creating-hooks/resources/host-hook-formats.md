@@ -4,7 +4,7 @@ Read this before writing a hook script. Hooks do not port by copying: event name
 
 ## GitHub Copilot
 
-**Location.** `.github/hooks/`. Every `.json` file there is loaded. This collection publishes each hook as a folder to copy into `.github/hooks/<name>/`.
+**Location.** `.github/hooks/`. Every `.json` file there is loaded. In a user's project each hook is a folder to copy into `.github/hooks/<name>/`; in this project hooks live in `ai.mistral.vibe/hooks.toml` instead.
 
 **Config.**
 

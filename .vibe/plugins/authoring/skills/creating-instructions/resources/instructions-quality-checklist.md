@@ -32,7 +32,7 @@ Run this before handing off an instructions file or rule.
 
 ## Host fit
 
-- [ ] **This collection:** `src/rules/<name>.md` has only `description` and an `applyTo` list, and `npm run validate` passes without an `applyTo` warning.
+- [ ] **This project:** the rules live in the root `AGENTS.md` (the project-local file Vibe reads), and `node scripts/validate.mjs` passes.
 - [ ] **A user's project:** frontmatter matches the host (`applyTo` string for Copilot, `paths` list for Claude Code, none for Codex), and a test edit to a matching file picked the rule up.
 
 ## Smells that call for a rewrite

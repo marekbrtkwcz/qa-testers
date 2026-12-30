@@ -3,6 +3,7 @@ name: analyzing-regression-scope
 description: 'Analyzes diffs, changed files, hotfixes, and release candidates to find which features a change could break, where regression risk spreads, and what must be retested first. Use when scoping retest after a change, reviewing QA impact for a pull request, or building a minimal confidence suite for release validation. For a rule-based mapping from diff tags to the quality checks a pull request needs, use scoping-change-relevance.'
 argument-hint: 'Diff, changed files, PR summary, release notes, critical flows, and any known risk areas'
 user-invocable: true
+disable-model-invocation: false
 ---
 
 # Analyzing Regression Scope

@@ -3,6 +3,7 @@ name: assessing-comprehension-debt
 description: 'Measures the risk that code shipped without anyone understanding it: a teach-back attestation on high-risk changes, a risk band from changed-code complexity, diff size and whether a human explanation accompanied it, and optional AI-authorship provenance. Findings stay advisory by design. Use when an AI-assisted codebase grows faster than the team reads it, when reviews are rubber-stamped, when nobody can explain a module that ships weekly, or when leadership asks how much of the code the team can actually maintain.'
 argument-hint: 'Commit range or release scope, whether AI-provenance trailers are in use, and which modules matter most'
 user-invocable: true
+disable-model-invocation: false
 ---
 
 # Assessing Comprehension Debt

@@ -6,7 +6,7 @@ argument-hint: '<What the user should provide>'
 
 <!--
 Frontmatter: `name` and `description` work in every host. `argument-hint` is optional (Claude Code reads it,
-and this collection allows it). Drop it, or add host-only keys, only when you know the target host.
+and this project allows it). Drop it, or add host-only keys, only when you know the target host.
 Delete this comment.
 -->
 

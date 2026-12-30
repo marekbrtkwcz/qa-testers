@@ -4,17 +4,17 @@
 
 - [ ] Each skill passes the `creating-skills` checklist and has been used on a real task.
 - [ ] The skills are stable enough that an edit is not a release every week.
-- [ ] The bundle is one capability or a group used together; grouping by topic was rejected.
-- [ ] No two skills in the bundle compete for the same requests.
+- [ ] The plugin is one capability or a group used together; grouping by topic was rejected.
+- [ ] No two skills in the plugin compete for the same requests.
 - [ ] Every command's `agent:` target ships in the same plugin.
 
-## This collection
+## This project (Vibe-only)
 
-- [ ] Only `bundles.yaml` and `src/` were edited; nothing under `plugins/`, `rules/`, `hooks/`, `catalog/`, the marketplace files or the README tables.
-- [ ] Every skill, command and agent is in exactly one bundle.
-- [ ] The bundle `description` says what is inside and when to install it.
-- [ ] Any `guides:` entry names a file in `src/guides/` whose links resolve from the plugin's `guides/` folder.
-- [ ] `npm run validate`, `npm run build` and `npm run check` pass, and the regenerated files are committed with the source change.
+- [ ] Only project-local files under `.vibe/plugins/` were edited; nothing there is generated, so there is no regeneration step.
+- [ ] Every skill, command and agent lives in exactly one plugin folder.
+- [ ] The plugin `description` in `plugin.json` says what is inside and when to install it.
+- [ ] Every `resources/` file linked from a `SKILL.md` exists and every Resource Map link resolves (the validator checks this).
+- [ ] `node scripts/validate.mjs` passes.
 
 ## A user's repository
 
@@ -22,7 +22,7 @@
 - [ ] A marketplace entry for each target host, with the same `name`, `description` and `version` as the manifest.
 - [ ] Codex marketplace entries have `policy.installation`, `policy.authentication` and `category`.
 - [ ] Copilot `skills` and `agents` paths are relative to the plugin root and resolve.
-- [ ] Skill folders are real copies of one source, not symlinks and not hand-edited.
+- [ ] Skill folders are real copies of one source, not symlinks and not hand-edited copies.
 - [ ] Codex agents ship as TOML files with copy instructions; MCP servers for Copilot are documented for manual setup.
 - [ ] The README lists every skill with its resources, every command and agent, install commands per host, and prerequisites.
 
@@ -36,9 +36,9 @@
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
-| `npm run check` reports files out of date | `src/` or `bundles.yaml` changed without a rebuild, or a generated file was edited | Edit the source, run `npm run build`, commit both |
-| `npm run validate`: asset not in any bundle | New skill, command or agent not added to `bundles.yaml` | Add it to exactly one bundle |
-| Command runs but the hand-off fails | The `agent:` target is in another plugin | Move the command or the agent so they share a bundle |
+| `node scripts/validate.mjs` reports an unresolved resource or missing frontmatter | A file under `.vibe/plugins/` was moved, renamed or edited without updating references | Fix the project-local file and re-run `node scripts/validate.mjs` |
+| Skill or agent not discovered | `name` / `display_name` does not match the folder, or a required frontmatter/TOML key is missing | Fix the frontmatter in the project-local file and re-run `node scripts/validate.mjs` |
+| Command runs but the hand-off fails | The target agent lives in another plugin | Move the command or the agent so they share one plugin under `.vibe/plugins/` |
 | Skill missing in Codex after install | Symlinked folder, or no new session | Use real files; start a new session |
 | Agents missing in Codex | Codex does not load agents from plugins | Copy `codex/agents/*.toml` into `.codex/agents/` |
 | MCP tools missing in Copilot | Copilot does not start MCP servers from the plugin | Add the server to the Copilot MCP configuration |

@@ -29,7 +29,7 @@ Run this before handing off a prompt file or command.
 ## Host fit
 
 - [ ] A command meant for several hosts uses no host-only placeholder (`${input:…}`, `$ARGUMENTS`).
-- [ ] **This collection:** `src/commands/<name>.md` uses only the keys in `CONTRIBUTING.md`; every `{{placeholder}}` is declared under `inputs` or is `selection`/`file`; an `agent:` target is in the same bundle; `npm run validate` passes.
+- [ ] **This project:** the command is a `SKILL.md` under `.vibe/plugins/<plugin>/skills/<name>/` with `user-invocable: true` / `disable-model-invocation: true` and only the keys `scripts/validate.mjs` accepts; any agent it names ships in the same plugin; `node scripts/validate.mjs` passes.
 - [ ] **A user's project:** the file is where the host reads it (`.github/prompts/`, `.claude/skills/` or `.claude/commands/`, `.agents/skills/` with `agents/openai.yaml`), and the model cannot start it on its own in Claude Code and Codex.
 
 ## Smells that call for a rewrite

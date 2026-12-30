@@ -3,6 +3,7 @@ name: handling-sensitive-test-data
 description: 'Keeps test data legally and operationally safe: classifies personal data, replaces production copies with synthetic or anonymized fixtures, manages secrets in local runs and CI, strips personal data from traces and HAR files, and sets retention rules. Use when tests run against a production data copy, when fixtures contain real names or emails, when a data protection review is coming, or when test artifacts might carry personal data into CI logs.'
 argument-hint: 'Test suite and its data sources, whether production data is involved, applicable regime (GDPR, HIPAA, PCI), and where artifacts are stored'
 user-invocable: true
+disable-model-invocation: false
 ---
 
 # Handling Sensitive Test Data

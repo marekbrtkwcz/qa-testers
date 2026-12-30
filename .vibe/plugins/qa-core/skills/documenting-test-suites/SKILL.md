@@ -3,6 +3,7 @@ name: documenting-test-suites
 description: 'Writes the documentation a test suite needs to be usable by someone who did not build it: run instructions, environment setup, tag glossary, ownership, fixture and data notes, and architecture decision records. Use when onboarding someone into a suite, when "how do I run these" keeps being asked, when a test architecture decision needs recording, or when a suite is inherited with no documentation.'
 argument-hint: 'Test suite path, its stack and runners, the CI setup, and who the readers are'
 user-invocable: true
+disable-model-invocation: false
 ---
 
 # Documenting Test Suites

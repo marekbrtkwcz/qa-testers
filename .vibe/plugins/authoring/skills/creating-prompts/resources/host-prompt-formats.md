@@ -2,26 +2,28 @@
 
 Read this when a command goes into a user's own project. The same command is shown in each format: review a draft test plan and hand it to a planning agent.
 
-## This collection (source): `src/commands/<name>.md`
+## This project (Vibe-only): `.vibe/plugins/<plugin>/skills/<name>/SKILL.md`
 
 ```markdown
 ---
 name: review-test-plan-gaps
-title: Review test plan gaps
 description: Reviews a draft test plan for missing risks and untested integrations before implementation. Use when a plan is drafted but not yet challenged.
-agent: test-planner
-inputs:
-  draftPlan: the plan text or a path to it
-  constraints: "environments, deadlines or out-of-scope areas (default: none)"
+user-invocable: true
+disable-model-invocation: true
+argument-hint: "[draftPlan] [constraints]"
 ---
 
-Review {{draftPlan}} against {{constraints}}. ...
+# Review test plan gaps
+
+Take the plan and constraints from what the user typed after the command. Ask for the plan if it is missing.
+Hand the review to the `test-planner` agent if it is installed; otherwise do it yourself.
+...
 ```
 
-- Allowed keys: `name`, `title`, `description`, `agent`, `mcp`, `inputs` (see `CONTRIBUTING.md`).
-- `{{name}}` refers to an input; `{{selection}}` and `{{file}}` need no declaration.
-- The build writes a skill folder per host with `disable-model-invocation: true`, an "Inputs" section asking for anything missing, a hand-off to `agent` (with a fallback when that agent is not installed), and `agents/openai.yaml` with `policy.allow_implicit_invocation: false`.
-- Keep the agent in the same bundle as the command.
+- Allowed keys: the frontmatter keys `scripts/validate.mjs` accepts (`name`, `description`, `user-invocable`, `disable-model-invocation`, `argument-hint`).
+- Vibe has no `{{placeholder}}` syntax: tell the agent to take inputs from the user's message and ask for missing ones.
+- Edit the project-local file directly — there is no build step and no per-host generated copy.
+- Keep the agent the command hands to in the same plugin under `.vibe/plugins/`.
 
 ## GitHub Copilot: `.github/prompts/<name>.prompt.md`
 
@@ -91,8 +93,8 @@ policy:
 - The user runs it as `$review-test-plan-gaps`.
 - There is no input placeholder syntax; tell the agent to take inputs from the user's message and ask for missing ones.
 - There is no per-command tool limit.
-- To hand off, name the Codex agent to spawn (Codex agent names use underscores in this collection: `test_planner`).
+- To hand off, name the Codex agent to spawn (Codex agent names use underscores: `test_planner`).
 
 ## One command for every host
 
-Write the body without host placeholders: "Take the plan from what the user typed after the command, or from the conversation; ask if it is missing." Then wrap it per host as above. That is what this collection's build does.
+Write the body without host placeholders: "Take the plan from what the user typed after the command, or from the conversation; ask if it is missing." Then wrap it per host as above. In this project you write the one project-local file directly.

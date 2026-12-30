@@ -3,6 +3,7 @@ name: writing-unit-tests-quick
 description: 'Writes a few solid unit tests with a compact set of rules for structure, assertions, determinism, and edge cases. Use for a few routine tests on one function, class, or small module, or a quick sanity check on tests someone just wrote. For legacy code, test-double design, or a full suite review, use writing-unit-tests.'
 argument-hint: 'The function or module to test, and the test runner already used in the project'
 user-invocable: true
+disable-model-invocation: false
 ---
 
 # Quick Unit Tests

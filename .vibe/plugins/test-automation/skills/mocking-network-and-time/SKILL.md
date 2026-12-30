@@ -3,6 +3,7 @@ name: mocking-network-and-time
 description: 'Decides what to fake and fakes it correctly: mocking third-party APIs with Playwright route interception or HAR replay, MSW handlers, fake clocks that freeze time, and fixed timezones. Use when a UI, component, or unit test depends on a third-party service or API, when a date-sensitive test breaks overnight, when a suite is slow because it calls real services, or when a mocked test stays green while production is broken.'
 argument-hint: 'Test files or flows to stabilize, the dependency in question (API, third party, clock, timezone), and the test level'
 user-invocable: true
+disable-model-invocation: false
 ---
 
 # Mocking Network and Time

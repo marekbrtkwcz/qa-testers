@@ -5,8 +5,8 @@ tools: ['<tool>', '<tool>']
 ---
 
 <!--
-The frontmatter above is Copilot's format. For Claude Code, a Codex TOML file, or this collection's
-source format (`capabilities` instead of `tools`), wrap the same body as shown in host-agent-formats.md.
+The frontmatter above is Copilot's format. For Claude Code, a Codex TOML file, or this project's
+Vibe agent TOML (`enabled_tools` instead of `tools`), wrap the same body as shown in host-agent-formats.md.
 Leave out `model` unless the user asked for one. Delete this comment.
 -->
 

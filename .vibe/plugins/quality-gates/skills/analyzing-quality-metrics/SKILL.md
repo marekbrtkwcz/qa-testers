@@ -3,6 +3,7 @@ name: analyzing-quality-metrics
 description: 'Defines, computes, and interprets test and quality metrics: pass rate, flake rate, suite duration, defect escape rate, time to detect, and coverage with its caveats. Use when building a QA dashboard, reporting suite health to stakeholders, or when a coverage percentage or a bug count is being treated as a measure of quality. To track how these readings move between runs or releases, use tracking-quality-trends.'
 argument-hint: 'Available data sources (CI runs, test reports, issue tracker, incidents), the audience for the report, and the decision the numbers should support'
 user-invocable: true
+disable-model-invocation: false
 ---
 
 # Analyzing Quality Metrics

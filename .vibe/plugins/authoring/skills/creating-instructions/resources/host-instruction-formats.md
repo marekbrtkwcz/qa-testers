@@ -2,21 +2,9 @@
 
 Read this when rules go into a user's own project, or when porting rules between tools. The same scoped rule is shown in each format.
 
-## This collection (source): `src/rules/<name>.md`
+## This project (Vibe-only)
 
-```markdown
----
-description: Playwright fixture rules for shared setup and teardown.
-applyTo:
-  - 'tests/**/*.spec.ts'
-  - 'tests/fixtures/**/*.ts'
----
-
-- Put shared setup in fixtures (`test.extend`), not in `beforeEach` copies across files.
-- ...
-```
-
-The build (`scripts/lib/hosts.js`) writes it three ways under `rules/`: `copilot/.github/instructions/<name>.instructions.md`, `claude/.claude/rules/<name>.md`, and `codex/.agents/rules/<name>.md` plus an `AGENTS.md` index. Users copy the folder for their tool into their project.
+There is no `src/rules/` source format and no build step here. Repository-wide rules live in the root `AGENTS.md`, which Vibe reads automatically; edit it directly and run `node scripts/validate.mjs`. The per-host formats below are for a user's own project.
 
 ## GitHub Copilot
 
@@ -60,7 +48,7 @@ Repository-wide: `AGENTS.md` at the project root. Closer, nested `AGENTS.md` fil
 Codex has no glob-scoped rules. Two options:
 
 1. **Folder scope.** If the rule maps to one folder, put it in that folder's `AGENTS.md`.
-2. **Indexed rule files** (what this collection publishes). Put the rule body, without frontmatter, in `.agents/rules/<name>.md`, and add an index to `AGENTS.md`:
+2. **Indexed rule files**. Put the rule body, without frontmatter, in `.agents/rules/<name>.md`, and add an index to `AGENTS.md`:
 
 ```markdown
 ## Quality rules

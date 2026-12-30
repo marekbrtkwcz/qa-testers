@@ -1,27 +1,22 @@
 # Plugin Manifests and Marketplaces
 
-Read this when writing manifests by hand for your own repository, or when checking what this collection's build generated. Examples use a plugin `exploratory-testing` in a marketplace `acme`.
+Read this when writing manifests by hand for your own repository, or when checking a plugin folder in this project. Examples use a plugin `exploratory-testing` in a marketplace `acme`.
 
-## What this collection generates
+## What a plugin folder contains in this project
 
-`scripts/build.js` writes, for each bundle in `bundles.yaml`:
+In this Vibe-only project there is no generator: each folder under `.vibe/plugins/` is hand-maintained and is its own source of truth:
 
 ```
-plugins/<bundle>/
-├── plugin.json                      Codex (Agent Plugins schema)
-├── .claude-plugin/plugin.json       Claude Code
-├── .github/plugin/plugin.json       GitHub Copilot (lists skills and agents)
-├── README.md                        generated from the bundle
-├── skills/<skill>/                  byte-identical copy of src/skills/<skill>/
-├── skills/<command>/SKILL.md        each command as a user-run skill, plus agents/openai.yaml for Codex
-├── agents/<agent>.md                Claude Code agents
-├── .github/agents/<agent>.agent.md  Copilot agents
-├── codex/agents/<agent>.toml        Codex agents, for users to copy into .codex/agents/
-├── .mcp.json, mcp.json              MCP servers for Claude Code and Codex
-└── guides/<guide>.md                walkthroughs listed under the bundle's guides
+.vibe/plugins/<name>/
+├── plugin.json                            plugin manifest (Agent Plugins schema; also the Vibe manifest)
+├── README.md                              hand-maintained
+├── skills/<skill>/                        one folder per skill (SKILL.md + resources/)
+├── ai.mistral.vibe/agents/<agent>.toml    one TOML per subagent
+├── ai.mistral.vibe/hooks.toml + hooks/    registered hooks and their scripts
+└── ai.mistral.vibe/knowledge/<topic>/     optional knowledge
 ```
 
-and the three marketplace files `.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json` and `.github/plugin/marketplace.json`. `name` is the bundle key, `description` the bundle description, `version` the `package.json` version, `keywords` are derived from the bundle name. You never write these by hand here.
+Edit these files directly and run `node scripts/validate.mjs` from the project root; there are no marketplace files to regenerate here.
 
 ## GitHub Copilot
 
@@ -115,7 +110,7 @@ OpenAI's plugin-creator scaffolds `<plugin>/.codex-plugin/plugin.json`:
 
 - `name` is kebab-case, max 64 characters, and equals the plugin folder name.
 - Optional paths: `skills`, `hooks`, `mcpServers`, `apps`. Optional `interface` fields include `displayName`, `shortDescription`, `longDescription`, `developerName`, `category`, `defaultPrompt`, `brandColor`, icons and screenshots.
-- This collection's build writes `plugin.json` at the plugin root with the Agent Plugins schema (`https://agent-plugins.org/schemas/1.0.0/plugin.schema.json`) as its Codex manifest instead. Check which location your Codex version reads before copying either layout.
+- This project's plugins keep `plugin.json` at the plugin root with the Agent Plugins schema (`https://agent-plugins.org/schemas/1.0.0/plugin.schema.json`) as the manifest. Check which location your Codex version reads before copying either layout.
 
 `<repo>/.agents/plugins/marketplace.json` (home-local: `~/.agents/plugins/marketplace.json`):
 
@@ -140,8 +135,8 @@ OpenAI's plugin-creator scaffolds `<plugin>/.codex-plugin/plugin.json`:
 
 Install: `codex plugin marketplace add acme/agent-plugins`, then `codex plugin add exploratory-testing@acme` (older Codex CLI releases used `codex marketplace add`). Start a new session so the skills are discovered. Codex does not load agents from plugins: ship TOML files and tell users to copy them into `.codex/agents/`.
 
-## Keeping hand-written manifests honest
+## Keeping manifests honest
 
-- One source per skill, copied into each plugin by a script; never edit the copy.
+- In this project the file under `.vibe/plugins/` is the one source; never keep a second copy elsewhere. In a user's repository, keep one source per skill, copied into each plugin by a script; never edit the copy.
 - The same `name`, `description` and `version` in every manifest and marketplace entry for a plugin. A script that writes all of them from one place prevents drift.
 - Real files, not symlinks.

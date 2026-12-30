@@ -1,55 +1,39 @@
 # Orchestration Pack Template
 
-A minimal pack: one orchestrator, two subagents. Copy, rename, and add a role only when it earns its file. Written in this collection's `src/packs/` format; the last section shows how to hand-write the same pack for each host in a user's project.
+A minimal pack: one orchestrator, two subagents. Copy, rename, and add a role only when it earns its file. Written for this Vibe-only project as agent TOMLs under `.vibe/plugins/<plugin>/ai.mistral.vibe/agents/`; the last section shows how to hand-write the same pack for each host in a user's project.
 
 ```
-src/packs/coverage/
-├── pack.yaml
-├── GUIDE.md                      optional
-└── agents/
-    ├── cov-orchestrator.md
-    ├── cov-analyst.md
-    └── cov-implementer.md
+.vibe/plugins/coverage/
+├── plugin.json
+├── GUIDE.md                          optional
+└── ai.mistral.vibe/agents/
+    ├── cov-orchestrator.toml
+    ├── cov-analyst.toml
+    └── cov-implementer.toml
 ```
 
-Prefix agent names with a short pack name (`cov-`): agent names share one namespace across the whole collection.
+Prefix agent names with a short pack name (`cov-`): agent names share one namespace across the whole project.
 
 ---
 
-## `pack.yaml`
+## The plugin manifest
 
-```yaml
-name: coverage
-title: Coverage gaps
-description: Finds coverage gaps in a test suite against its risk areas, then implements the highest-priority missing tests. Use when a suite needs gap analysis followed by implementation.
-orchestrator: cov-orchestrator
-```
+In this project there is no `pack.yaml`: `plugin.json` declares the plugin (`name`, `version`, `description`), and the orchestrator is simply the agent TOML that delegates to the others.
 
 ---
 
-## `agents/cov-orchestrator.md`
+## `ai.mistral.vibe/agents/cov-orchestrator.toml`
+
+```toml
+schema_version = 1
+agent_type = "subagent"
+display_name = "Coverage Orchestrator"
+description = "Coordinates a coverage analyst and an implementer to find and close test gaps. Use when a suite needs gap analysis followed by implementation."
+instructions = "<body below>"
+enabled_tools = ["read_file", "grep", "search", "agents.spawn", "todo"]
+```
 
 ```markdown
----
-name: cov-orchestrator
-title: Coverage Orchestrator
-description: Coordinates a coverage analyst and an implementer to find and close test gaps. Use when a suite needs gap analysis followed by implementation.
-capabilities: [read, search, agent, todo]
-copilot:
-  agents:
-    - Coverage Analyst
-    - Coverage Implementer
-  handoffs:
-    - label: Analyze gaps
-      agent: Coverage Analyst
-      prompt: Analyze the suite against the risk areas and return a Handoff Packet with a prioritized gap list.
-      send: false
-    - label: Implement tests
-      agent: Coverage Implementer
-      prompt: Implement the approved gaps from the analyst's packet and return a Handoff Packet.
-      send: false
----
-
 You coordinate. You do not write or edit tests yourself.
 
 ## Workflow
@@ -75,22 +59,22 @@ You coordinate. You do not write or edit tests yourself.
 - Next steps: what remains
 ```
 
-The orchestrator delegates **by title** ("ask the Coverage Analyst"). In Copilot that matches the agent's display name; in Claude Code and Codex the build adds a table mapping each title to the agent name to call.
+The orchestrator delegates **by qualified name** ("ask `coverage:cov-analyst`" with `agents.spawn`). For Claude Code and Codex in a user's project, write a table mapping each display name to the agent name to call into the orchestrator command by hand.
 
 ---
 
-## `agents/cov-analyst.md`
+## `ai.mistral.vibe/agents/cov-analyst.toml`
+
+```toml
+schema_version = 1
+agent_type = "subagent"
+display_name = "Coverage Analyst"
+description = "Analyzes a test suite against its risk areas and returns a prioritized gap list. Writes findings only."
+instructions = "<body below>"
+enabled_tools = ["read_file", "grep", "search", "write_file", "edit"]
+```
 
 ```markdown
----
-name: cov-analyst
-title: Coverage Analyst
-description: Analyzes a test suite against its risk areas and returns a prioritized gap list. Writes findings only.
-capabilities: [read, search, edit]
-copilot:
-  user-invocable: false
----
-
 You analyze coverage. You write findings, never product code or tests.
 
 ## Extract
@@ -110,18 +94,18 @@ Write `.ai-outputs/coverage-gaps-<timestamp>.md` and return a Handoff Packet. Th
 
 ---
 
-## `agents/cov-implementer.md`
+## `ai.mistral.vibe/agents/cov-implementer.toml`
+
+```toml
+schema_version = 1
+agent_type = "subagent"
+display_name = "Coverage Implementer"
+description = "Implements the tests named in an approved gap list, following the suite's existing conventions."
+instructions = "<body below>"
+enabled_tools = ["read_file", "grep", "search", "write_file", "edit", "bash"]
+```
 
 ```markdown
----
-name: cov-implementer
-title: Coverage Implementer
-description: Implements the tests named in an approved gap list, following the suite's existing conventions.
-capabilities: [read, search, edit, execute]
-copilot:
-  user-invocable: false
----
-
 You implement tests from the approved gap list.
 
 ## Rules
@@ -143,7 +127,7 @@ A Handoff Packet with: files created or modified, the command to run the new tes
 
 | Host | Orchestrator | Subagents | Notes |
 | --- | --- | --- | --- |
-| GitHub Copilot | `.github/agents/coverage-orchestrator.agent.md` with `name: 'Coverage Orchestrator'`, `tools: ['read', 'search', 'agent', 'todo']`, and the `agents` / `handoffs` keys from the `copilot:` block at top level | `.github/agents/coverage-analyst.agent.md` etc., `name` set to the title, `user-invocable: false` | The orchestrator's tools cap what its subagents can use: include `edit` and `execute` if subagents need them |
+| GitHub Copilot | `.github/agents/coverage-orchestrator.agent.md` with `name: 'Coverage Orchestrator'`, `tools: ['read', 'search', 'agent', 'todo']`, and `agents` / `handoffs` frontmatter keys | `.github/agents/coverage-analyst.agent.md` etc., `name` set to the display name, `user-invocable: false` | The orchestrator's tools cap what its subagents can use: include `edit` and `execute` if subagents need them |
 | Claude Code | `.claude/skills/coverage/SKILL.md` with `disable-model-invocation: true`; the body is the orchestrator's instructions plus a table: title → agent name | `.claude/agents/cov-analyst.md`, `cov-implementer.md` with `tools: Read, Grep, Glob, Edit` etc. | Runs in the main conversation; subagents return to it and cannot call each other |
 | OpenAI Codex | `.agents/skills/coverage/SKILL.md` plus `agents/openai.yaml` with `policy.allow_implicit_invocation: false`; same title table | `.codex/agents/cov_analyst.toml` etc. (`name`, `description`, `developer_instructions`) | Users copy the TOML files in; add `[features] shell_tool = false` to roles without `execute` |
 
@@ -153,5 +137,5 @@ Agent file formats per host: `creating-custom-agents` (`resources/host-agent-for
 
 ## Before shipping
 
-- This collection: `npm run validate` (titles unique, every `copilot.agents` and `copilot.handoffs[].agent` resolves to a title in the pack, names unique across the collection).
+- This project: `node scripts/validate.mjs` (every agent `display_name` unique, file names prefixed and unique, every handoff target resolves to an agent in the same plugin).
 - Then run the pack on a real task in each target host. Validation proves the wiring resolves; only a live run shows whether the roles were cut in the right places.

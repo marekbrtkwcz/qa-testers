@@ -3,6 +3,7 @@ name: testing-performance-and-load
 description: 'Designs and runs performance and load tests: workload modelling from real traffic, thresholds tied to SLOs, warmup and ramp shapes, percentile-based analysis, and lightweight CI perf checks with k6 or Artillery. Use when a feature has latency or throughput requirements, when "it feels slow" needs to become a number, when a launch needs to know how many concurrent users the system can handle, or when a performance result needs interpreting rather than just collecting.'
 argument-hint: 'System under test, the concern (latency, throughput, capacity, endurance), real traffic data if available, and the SLO or target if one exists'
 user-invocable: true
+disable-model-invocation: false
 ---
 
 # Testing Performance and Load

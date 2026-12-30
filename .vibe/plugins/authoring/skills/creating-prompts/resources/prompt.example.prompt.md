@@ -5,7 +5,7 @@ agent: 'test-planner'
 argument-hint: 'Draft plan (text or path), feature summary, known constraints'
 ---
 
-<!-- Copilot format. The same command for Claude Code, Codex and this collection is in host-prompt-formats.md. -->
+<!-- Copilot format. The same command for Claude Code, Codex and this project (Vibe skill format) is in host-prompt-formats.md. -->
 
 # Review test plan gaps
 

@@ -3,6 +3,7 @@ name: running-visual-regression-tests
 description: 'Sets up and maintains visual regression testing with screenshot comparison: what to snapshot, baseline strategy, masking dynamic regions, threshold tuning, containerized baselines, and the review-and-update workflow. Use when styling regressions escape to production, when snapshots fail on every machine or every run, when baselines are being updated without being looked at, or when deciding whether visual testing is the right tool at all.'
 argument-hint: 'Pages or components to cover, the current snapshot setup if any, the CI platform, and the failure being investigated'
 user-invocable: true
+disable-model-invocation: false
 ---
 
 # Running Visual Regression Tests

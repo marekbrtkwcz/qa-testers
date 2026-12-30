@@ -1,6 +1,6 @@
 # Plugin README Template
 
-For a plugin you publish from your own repository. In this collection, plugin READMEs are generated from `bundles.yaml`; improve the bundle description and the skills instead of editing `plugins/<name>/README.md`.
+For a plugin you publish from your own repository. In this Vibe-only project, the `README.md` inside `.vibe/plugins/<name>/` is hand-maintained — edit it directly like any other project-local file.
 
 ---
 

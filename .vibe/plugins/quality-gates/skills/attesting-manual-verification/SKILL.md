@@ -3,6 +3,7 @@ name: attesting-manual-verification
 description: 'Records human verification - code review, exploratory sessions, UAT, accessibility passes, UX and observability reviews - as dated, attributed attestations in a register, so human-centric practices stay in the quality contract without pretending to be automated checks. Use when recording that a manual pass was done, by whom and when, as sign-off evidence, when a strategy requires verification no tool can prove, when sign-off evidence is scattered across chats and tickets, when a gap matrix needs to distinguish "attested" from "passed", or when an audit asks who verified what and when.'
 argument-hint: 'The practice verified, who verified it, against which build or scope, what the evidence is, and where the register lives'
 user-invocable: true
+disable-model-invocation: false
 ---
 
 # Attesting Manual Verification

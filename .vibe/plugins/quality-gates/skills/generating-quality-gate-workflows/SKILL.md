@@ -3,6 +3,7 @@ name: generating-quality-gate-workflows
 description: 'Generates the CI workflow that enforces a quality contract: layered jobs from fast local hooks to release gates, per-practice steps for JS/TS toolchains, diff-scoped checks, sticky PR reporting, required checks that block a merge, and a severity policy deciding what fails the build. Use when quality practices are agreed but not enforced, when deciding which checks block a merge, when CI runs everything on every commit, when a gate reports green while the check it runs cannot fail, or when a per-change gate needs to post findings on the pull request.'
 argument-hint: 'The agreed practices or the quality contract, the CI provider, the repo layout, and what should block versus warn'
 user-invocable: true
+disable-model-invocation: false
 ---
 
 # Generating Quality Gate Workflows

@@ -6,9 +6,11 @@ argument-hint: '<what the user should type after the command>'
 ---
 
 <!--
-Copilot prompt-file format. For Claude Code, Codex, or this collection's src/commands/ format, keep the body
-and swap the wrapper as shown in host-prompt-formats.md. In a body meant for every host, replace ${input:...}
-with "take <input> from the user's message". Add `tools:` only if the default set is wrong. Delete this comment.
+Copilot prompt-file format. For Claude Code, Codex, or this project's Vibe skill format
+(`.vibe/plugins/<plugin>/skills/<name>/SKILL.md` with `user-invocable: true` / `disable-model-invocation: true`),
+keep the body and swap the wrapper as shown in host-prompt-formats.md. In a body meant for every host, replace
+${input:...} with "take <input> from the user's message". Add `tools:` only if the default set is wrong.
+Delete this comment.
 -->
 
 # <Command title>

@@ -3,6 +3,7 @@ name: writing-unit-tests
 description: 'Writes and reviews focused, deterministic unit tests that verify behavior through public interfaces instead of implementation details. Use whenever tests are added to code that already exists, including backfilling tests on legacy code, and applies even when a function is pasted inline with a request to make sure it handles bad or unexpected input and tests are never mentioned. Also use when the request mentions unit tests, test coverage, edge cases, mocks or test doubles, or "this test breaks every refactor", and when reviewing an existing suite for brittleness, weak assertions, or missing boundary cases. For a few routine tests on one function, writing-unit-tests-quick is enough; when the tests should come before the code, use test-driven-development.'
 argument-hint: 'Unit under test, its public interface, known edge cases, and the existing test runner (if any)'
 user-invocable: true
+disable-model-invocation: false
 ---
 
 # Writing Unit Tests
@@ -104,33 +105,7 @@ Match the existing conventions; a new runner, library, or folder layout comes in
 
 ### Phase 2: Build the case list
 
-List the behaviors to cover before writing code. Each lens maps to a standard test design technique:
-
-| Lens                | Technique                | What to cover                                                                        |
-| ------------------- | ------------------------ | ------------------------------------------------------------------------------------ |
-| Happy path          | -                        | The main expected behavior with typical input                                        |
-| Input classes       | Equivalence partitioning | One representative per meaningfully different input group                            |
-| Boundaries          | Boundary value analysis  | Empty, zero, one, min, max, off-by-one, just outside the range                       |
-| Rule combinations   | Decision table           | Each meaningful combination of the flags or conditions that drive branching          |
-| Invalid input       | Negative testing         | Wrong type, malformed value, missing required field                                  |
-| Error paths         | Negative testing         | Thrown errors, rejected results, failure return values                               |
-| State transitions   | State transition testing | Behavior that depends on prior state or call sequence, including invalid transitions |
-| Contract guarantees | -                        | Idempotence, immutability of inputs, ordering, defaults                              |
-| Known-risky spots   | Error guessing           | Places this unit or its neighbors have broken before                                 |
-
-Prefer a representative case per class over exhaustive permutations. Coverage of behavior beats coverage of lines.
-When several inputs combine, cover the pairs that matter rather than the full cross-product.
-
-#### When examples are the wrong tool
-
-Some behaviors are defined by a rule that holds across the whole input space, not by a handful of cases. Where the project already has a property-based library, a single property earns more than twenty examples:
-
-- **round trips** - `decode(encode(x))` equals `x` for any `x`
-- **invariants** - the total never goes negative; the output is always sorted; every input item appears exactly once
-- **idempotence** - applying it twice changes nothing after the first time
-- **equivalence** - the fast path and the obvious slow path agree
-
-Two conditions before reaching for one: the property must come from an independent source of truth, not from re-describing the implementation, and failures must be reproducible - record the seed and pin the failing case as a normal example test once it is found. Do not introduce a new library for this without asking.
+List the behaviors to cover before writing code. Work through the lenses in `./resources/case-design-lenses.md` - each lens maps to a standard test design technique, and the file also covers when a property-based example earns more than a case list. Prefer a representative case per class over exhaustive permutations: coverage of behavior beats coverage of lines, and when several inputs combine, cover the pairs that matter rather than the full cross-product.
 
 ### Phase 3: Write each test with a visible structure
 
@@ -164,20 +139,7 @@ A test added to code that already works can fail for two very different reasons:
 
 ### Phase 4: Control every source of nondeterminism
 
-A unit test must produce the same result on every machine, in any order, forever. Handle each source explicitly:
-
-| Source                        | Handling                                                                                                           |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Current time and dates        | Inject a clock or freeze time; never assert against "now"                                                          |
-| Randomness and generated IDs  | Inject the generator or seed it                                                                                    |
-| Timeouts, delays, retries     | Use the runner's fake timers; never `sleep` for a real duration                                                    |
-| Async results                 | Await or return every promise; assert on rejections explicitly, never with a bare try/catch that can silently pass |
-| Concurrency and ordering      | Assert on the set of outcomes when order is not part of the contract                                               |
-| Locale, timezone, encoding    | Pin them, or assert on structured values instead of formatted strings                                              |
-| Environment variables, config | Set them per test and restore them afterwards                                                                      |
-| Shared fixtures               | Rebuild state per test; never depend on data another test created                                                  |
-
-If a test cannot be made deterministic at the unit level, that is the signal it belongs in integration coverage.
+A unit test must produce the same result on every machine, in any order, forever. Handle each source explicitly - the full source-to-handling table (time, randomness, timers, async, ordering, locale, environment, shared fixtures) is in `./resources/determinism-handling.md`. If a test cannot be made deterministic at the unit level, that is the signal it belongs in integration coverage.
 
 ### Phase 5: Keep the fixtures and doubles small
 
@@ -216,7 +178,7 @@ When reviewing a whole suite rather than one test, add the suite-level signals: 
 
 ### Phase 8: Review before finishing
 
-Run the tests against `./resources/unit-test-review-checklist.md`.
+Run the tests against `./resources/unit-test-review-checklist.md`, and run the detector lists in `./resources/detector-lists.md` - common failure modes, rationalizations, and red flags - over every diff.
 
 For a suite that already exists, or when the review is the whole job rather than the last step of authoring, use `unslop-tests` instead. It carries the named-tell list, the severity tiers, and the evidence ladder for proving a weak test really is weak.
 
@@ -233,50 +195,15 @@ Then report what was actually done:
 - which tests are characterization tests rather than specifications
 - design findings the tests surfaced: untestable seams, heavy setup, boundaries in the wrong place
 
-## Common Failure Modes
-
-- **Tautological assertion** - the expected value is recomputed the way the code computes it, so the test can never disagree with the code
-- **Testing the mock** - every collaborator is stubbed, so the test only proves the stubs were called
-- **Verifying through a side channel** - checking the database or internal state directly instead of observing through the interface
-- **Multi-assert sprawl** - one test verifying five unrelated behaviors, so a failure says nothing specific
-- **Hidden nondeterminism** - real clock, real randomness, real network, or locale-dependent formatting
-- **Sleeping instead of controlling time** - a real delay that makes the suite slow and still flaky under load
-- **Loop-hidden cases** - many cases inside one test, so the failure never says which input broke
-- **Coverage theater** - calling code without asserting anything meaningful in order to move a percentage
-- **Restating the implementation** - the test reads as a line-by-line echo of the function body
-- **Over-mocking internals** - substituting collaborators the unit legitimately owns, which freezes the current design
-- **Silently correcting legacy behavior** - changing what the code does while claiming to only add tests
-- **Secrets or real personal data in fixtures** - committed once, present in history forever
-
-## Common Rationalizations
-
-| Rationalization | Reality |
-| --- | --- |
-| "The test fails, so I'll set the expected value to what the code returns" | That turns a specification into a snapshot of whatever the code does, bug included. Confirm the output against the spec first; if they disagree, report the defect. |
-| "I'm confident this test would catch a regression" | It has never been seen failing. Break the behavior, run the test, quote the red, restore, quote the green. |
-| "Coverage shows the line is hit, so it's tested" | Coverage proves the line ran, not that any assertion would notice it change. Use the mutation check as the proof. |
-| "Mocking this internal helper keeps the test simple" | It couples the test to today's design and breaks on the next refactor. Test through the outer module's interface; double only clock, randomness, network, storage. |
-| "A retry or a longer timeout is fine for now" | Containment leaves the race in the product and the suite reporting green. Reproduce, classify, fix the cause, and prove it with repeated runs. |
-| "I'll mark it skip and file a ticket" | Unowned skips are coverage silently removed. A skip lands only with an issue link and an owner, and the report names it. |
-| "A small tweak to the production code will make this testable" | That smuggles a design change into a test change. Raise the finding, ask, and make it a separate change. |
-
-## Red Flags
-
-- An expected value matches the observed output exactly and no spec, example, or worked calculation is cited for it.
-- The only assertion is truthy, defined, "does not throw", or a whole-object snapshot.
-- The diff mocks a module that lives in this repository.
-- A real `sleep`, an unpinned clock, or unseeded randomness appears in a test.
-- `skip`, `only`, or a commented-out test without an issue link.
-- A flake "fix" that only raises a retry count or a timeout.
-- Production files change in a diff described as "adding tests".
-- The report says "all green" with no command and counts, or claims a mutation check without quoting the failure it produced.
-
 ## Resource Map
 
-- `./resources/good-and-bad-tests.md` - before/after examples of each rule, in neutral pseudocode
-- `./resources/test-doubles-guide.md` - dummy, stub, spy, fake, and mock; where the boundary is; designing for testability
-- `./resources/flaky-test-triage.md` - reproducing a flake, symptom-to-cause table, retry and quarantine rules, slow-test causes
-- `./resources/unit-test-review-checklist.md` - final quality gate for new or reviewed unit tests
+- `./resources/case-design-lenses.md` - read in Phase 2 when building the case list: the lens-to-technique table and when property-based examples beat a list of examples
+- `./resources/determinism-handling.md` - read in Phase 4 whenever a test touches time, randomness, timers, async, ordering, locale, environment, or shared fixtures: the source-to-handling table
+- `./resources/detector-lists.md` - read in Phase 8 when reviewing any test diff: failure modes, rationalizations, and red flags
+- `./resources/good-and-bad-tests.md` - read in Phase 3 for worked before/after examples of each naming and assertion rule, in neutral pseudocode
+- `./resources/test-doubles-guide.md` - read in Phase 5 when choosing a double: dummy, stub, spy, fake, and mock; where the boundary is; designing for testability
+- `./resources/flaky-test-triage.md` - read in Phase 7 when repairing an unreliable or slow suite: reproduction commands, symptom-to-cause table, retry and quarantine rules, slow-test causes
+- `./resources/unit-test-review-checklist.md` - read in Phase 8 as the final quality gate for new or reviewed unit tests
 
 ## Related Skills
 

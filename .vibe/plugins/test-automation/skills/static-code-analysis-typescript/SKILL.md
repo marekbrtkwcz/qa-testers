@@ -3,6 +3,7 @@ name: static-code-analysis-typescript
 description: 'Creates, reviews, and modernizes static code analysis setups for Node.js and TypeScript repositories, covering ESLint flat config, typescript-eslint, tsconfig, Prettier, import sorting, Husky, lint-staged, package.json quality scripts, and CI quality gates. Use when setting up or auditing linting, formatting, type-checking, commit hooks, or GitHub Actions quality checks in a TypeScript project.'
 argument-hint: 'Repository type, current tooling, and target quality gate'
 user-invocable: true
+disable-model-invocation: false
 ---
 
 # Static Code Analysis for TypeScript Projects

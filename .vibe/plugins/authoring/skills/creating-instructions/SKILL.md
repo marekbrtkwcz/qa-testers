@@ -1,8 +1,9 @@
 ---
 name: creating-instructions
-description: "Creates instruction files and scoped rules that agents apply automatically: repository-wide guidance (`copilot-instructions.md`, `CLAUDE.md`, `AGENTS.md`) and file-scoped rules (Copilot `.instructions.md` with `applyTo`, Claude Code `.claude/rules/` with `paths`, Codex `AGENTS.md`), plus rules in this collection's single-source format. Use when encoding project conventions, choosing how narrowly a rule should apply, splitting an overgrown instructions file, or porting rules from one tool to another. For step-by-step workflows, use `creating-skills`; for enforcement that must not depend on the model, use `creating-hooks`."
+description: "Creates instruction files and scoped rules that agents apply automatically: repository-wide guidance (`copilot-instructions.md`, `CLAUDE.md`, `AGENTS.md`) and file-scoped rules (Copilot `.instructions.md` with `applyTo`, Claude Code `.claude/rules/` with `paths`, Codex `AGENTS.md`), plus this project's root `AGENTS.md`. Use when encoding project conventions, choosing how narrowly a rule should apply, splitting an overgrown instructions file, or porting rules from one tool to another. For step-by-step workflows, use `creating-skills`; for enforcement that must not depend on the model, use `creating-hooks`."
 argument-hint: "Repository context, target files or folders, the conventions to encode, and which tools the team uses"
 user-invocable: true
+disable-model-invocation: false
 ---
 
 # Creating Instructions and Rules
@@ -15,7 +16,7 @@ All three hosts have repository-wide instructions. Copilot and Claude Code also 
 
 | Writing for | Source | Scope | Check |
 | --- | --- | --- | --- |
-| **This collection** | `src/rules/<name>.md` with `description` and an `applyTo` list (see the repository's `CONTRIBUTING.md`, "Rule frontmatter") | `applyTo` globs; the validator warns on `**` | `npm run validate`. Rules belong to no bundle; the build publishes each one under `rules/<host>/` |
+| **This project** | Repository-wide guidance in the root `AGENTS.md` (this Vibe-only project has no scoped-rule source files and no build) | Plain Markdown; Vibe reads `AGENTS.md` automatically | Edit the file directly; `node scripts/validate.mjs` |
 | **A user's project** | The host's files, see [Per-host summary](#per-host-summary) | The host's mechanism | Edit a matching file and confirm the rule was applied |
 
 ## What makes a good rule
@@ -53,7 +54,7 @@ Use the templates in the resource map. Keep each rule to one or two lines; add a
 ### 5. Validate
 
 - Run [`resources/instructions-quality-checklist.md`](resources/instructions-quality-checklist.md).
-- This collection: `npm run validate` passes with no `applyTo` warning.
+- This project: `node scripts/validate.mjs` passes.
 - A user's project: open or edit one matching and one non-matching file, and confirm the rule applied to the first only. In Codex, confirm the agent followed the index to the rule file.
 
 ## Per-host summary
@@ -65,7 +66,7 @@ Use the templates in the resource map. Keep each rule to one or two lines; add a
 | Scope key | `applyTo: '<glob>, <glob>'` (one comma-separated string) | `paths:` (a YAML list of globs) | Folder placement, or an index (below) |
 | Other frontmatter | `description` | none needed | none |
 
-Codex workaround used by this collection: put each rule in `.agents/rules/<name>.md` and add a table to `AGENTS.md` that tells the agent which rule file to read before touching which files. OpenAI documents a 32 KiB combined size limit for `AGENTS.md`, another reason to keep rules out of it and indexed instead.
+Codex workaround for user projects: put each rule in `.agents/rules/<name>.md` and add a table to `AGENTS.md` that tells the agent which rule file to read before touching which files. OpenAI documents a 32 KiB combined size limit for `AGENTS.md`, another reason to keep rules out of it and indexed instead.
 
 Formats, examples and sources: [`resources/host-instruction-formats.md`](resources/host-instruction-formats.md) (read it when writing for a user's project or porting rules between tools).
 
@@ -84,7 +85,7 @@ Formats, examples and sources: [`resources/host-instruction-formats.md`](resourc
 - [`resources/copilot-instructions.example.md`](resources/copilot-instructions.example.md): a finished repository-wide file for a test automation repository.
 - [`resources/custom-instructions.template.instructions.md`](resources/custom-instructions.template.instructions.md): scoped rule scaffold. Read when writing a scoped rule.
 - [`resources/custom-instructions.example.instructions.md`](resources/custom-instructions.example.instructions.md): a finished scoped rule for Playwright fixtures.
-- [`resources/host-instruction-formats.md`](resources/host-instruction-formats.md): the same rule in each host's format, plus this collection's source format.
+- [`resources/host-instruction-formats.md`](resources/host-instruction-formats.md): the same rule in each host's format, plus this project's root `AGENTS.md`.
 - [`resources/instructions-quality-checklist.md`](resources/instructions-quality-checklist.md): final review. Read before handing off.
 
 ## Related Skills
@@ -100,4 +101,4 @@ Formats, examples and sources: [`resources/host-instruction-formats.md`](resourc
 - Every scoped rule matches only the files it is about.
 - Every bullet is imperative and checkable; surprising rules carry a reason.
 - Nothing restates lint or formatter behaviour or another rule file.
-- This collection: `src/rules/<name>.md` has `description` and a narrow `applyTo` list, and `npm run validate` passes. A user's project: files sit where each target host reads them, and a matching edit picked up the rule.
+- This project: the rules live in the root `AGENTS.md` (edit it directly), and `node scripts/validate.mjs` passes. A user's project: files sit where each target host reads them, and a matching edit picked up the rule.

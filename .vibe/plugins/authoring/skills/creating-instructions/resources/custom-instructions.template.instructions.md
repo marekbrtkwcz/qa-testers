@@ -6,8 +6,9 @@ applyTo: '<narrow glob>, <second glob if needed>'
 <!--
 Copilot format (.github/instructions/<name>.instructions.md). For Claude Code (.claude/rules/<name>.md), replace
 the frontmatter with a `paths:` list of the same globs. For Codex, drop the frontmatter, save the body as
-.agents/rules/<name>.md and add a row to the AGENTS.md index. For this collection (src/rules/<name>.md), keep
-`description` and make `applyTo` a YAML list. See host-instruction-formats.md. Delete this comment.
+.agents/rules/<name>.md and add a row to the AGENTS.md index. For this project (Vibe-only), put repository-wide
+rules in the root `AGENTS.md` instead — there is no `src/rules/` source format. See host-instruction-formats.md.
+Delete this comment.
 -->
 
 ## Rules

@@ -3,6 +3,7 @@ name: designing-test-data
 description: 'Designs realistic, boundary-heavy, and role-aware test data packs for manual and automated testing. Use when a feature needs deliberate inputs and fixtures before execution, when edge-case values keep being improvised, or when automation needs stable example data with setup notes.'
 argument-hint: 'Entities, fields, constraints, roles, state combinations, and whether data is for manual or automated use'
 user-invocable: true
+disable-model-invocation: false
 ---
 
 # Designing Test Data

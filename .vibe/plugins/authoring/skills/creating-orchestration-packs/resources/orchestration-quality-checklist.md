@@ -11,13 +11,18 @@ Run before shipping a pack.
 
 ## Naming
 
-- [ ] Agent names are prefixed with a short pack name and unique across the whole collection (packs and standalone agents), because Codex keeps all agents in one folder.
-- [ ] Every agent has a `title`, unique within the pack; titles read as roles ("Test Planner"), not commands ("Plan Tests").
+- [ ] Agent file names are prefixed with a short pack name and unique across the whole project (packs and standalone agents), so they never collide in `.vibe/plugins/`.
+- [ ] Every agent has a `display_name`, unique across all plugins; display names read as roles ("Test Planner"), not commands ("Plan Tests").
 - [ ] The pack name describes the workflow, not the domain.
 
-## Wiring (Copilot)
+## Wiring (this project: Vibe)
 
-- [ ] Every `copilot.agents` entry and `copilot.handoffs[].agent` exactly matches a `title` in this pack (spaces, capitalisation, parentheses included), or is `"*"`.
+- [ ] Every handoff target in the orchestrator's instructions names an existing agent in the same plugin, by its qualified name (`<plugin>:<agent>`).
+- [ ] Only the orchestrator delegates; subagents never spawn other agents.
+
+## Wiring (Copilot, user projects)
+
+- [ ] Every `agents` entry and `handoffs[].agent` in the orchestrator frontmatter exactly matches a display `name` in the pack (spaces, capitalisation, parentheses included), or is `"*"`.
 - [ ] Only the orchestrator lists subagents; subagents set `user-invocable: false`.
 - [ ] Handoffs have an action label, a short prompt that references the finished work, and `send: false`.
 - [ ] The orchestrator's tools include everything its subagents need, because they act as a ceiling.
@@ -52,12 +57,12 @@ Run before shipping a pack.
 - [ ] The orchestrator stops for user approval at decision points.
 - [ ] No agent merges, pushes or deploys unless that is the pack's declared purpose.
 
-## Repository checks (this collection)
+## Repository checks (this project)
 
-- [ ] `pack.yaml` has `name` (equal to the folder), `title`, `description` and an `orchestrator` that exists in `agents/`.
-- [ ] `copilot:` blocks use only `handoffs`, `agents`, `user-invocable`, `argument-hint`, `target`, `mcp-servers`.
-- [ ] The pack name is not also a bundle name in `bundles.yaml`.
-- [ ] `npm run validate` passes.
+- [ ] `plugin.json` has `name` equal to the plugin folder, plus `version` and `description`.
+- [ ] Every agent TOML has the keys `scripts/validate.mjs` requires and a `display_name` unique across all plugins.
+- [ ] Agent file names do not collide with agents in other plugins.
+- [ ] `node scripts/validate.mjs` passes.
 
 ## The live run
 

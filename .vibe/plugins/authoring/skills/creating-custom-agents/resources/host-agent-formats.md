@@ -1,23 +1,21 @@
 # Custom agents per host
 
-Read this when an agent goes into a user's own project. For this collection, write `src/agents/<name>.md` in the source format from the repository's `CONTRIBUTING.md`; the build produces all three files below from it.
+Read this when an agent goes into a user's own project. For this project, write the Vibe agent TOML at `.vibe/plugins/<plugin>/ai.mistral.vibe/agents/<name>.toml` directly (there is no build step and no per-host copy); the host formats below are for user projects.
 
 The same agent in each format: a read-only reviewer that may search and read but not edit or run commands.
 
-## This collection (source)
+## This project (Vibe-only): `.vibe/plugins/<plugin>/ai.mistral.vibe/agents/<name>.toml`
 
-```markdown
----
-name: scenario-risk-reviewer
-title: Scenario Risk Reviewer
-description: Reviews feature specs and draft test plans for missing edge cases and risky assumptions before implementation. Use when a plan looks complete but has not been challenged. For writing the plan itself, use test-planner.
-capabilities: [read, search]
----
-
-<body: scope, workflow, rules, stop conditions, output contract>
+```toml
+schema_version = 1
+agent_type = "subagent"
+display_name = "Scenario Risk Reviewer"
+description = "Reviews feature specs and draft test plans for missing edge cases and risky assumptions before implementation. Use when a plan looks complete but has not been challenged. For writing the plan itself, use the test-planner agent."
+instructions = "<body: scope, workflow, rules, stop conditions, output contract>"
+enabled_tools = ["read_file", "grep", "search"]
 ```
 
-`capabilities` is host-neutral; `scripts/lib/hosts.js` translates it. Allowed keys: `name`, `title`, `description`, `capabilities`, `mcp`. No `model`.
+Edit this file directly and run `node scripts/validate.mjs`; there is no build step and no per-host copy.
 
 ## GitHub Copilot: `.github/agents/<name>.agent.md`
 
@@ -57,7 +55,7 @@ tools: Read, Grep, Glob
 <body>
 ```
 
-- `tools` is a comma-separated list of Claude Code tool names (`Read`, `Grep`, `Glob`, `Edit`, `Write`, `Bash`, `WebFetch`, `WebSearch`, `Agent`, MCP tools as `mcp__<server>__*`). This collection also grants `Skill` so agents can use skills by name.
+- `tools` is a comma-separated list of Claude Code tool names (`Read`, `Grep`, `Glob`, `Edit`, `Write`, `Bash`, `WebFetch`, `WebSearch`, `Agent`, MCP tools as `mcp__<server>__*`). Claude Code also grants `Skill` so agents can use skills by name.
 - Other frontmatter Claude Code reads includes `disallowedTools`, `skills`, `mcpServers`, `permissionMode`, `model`, `hooks`. Agents shipped inside a plugin ignore `hooks`, `mcpServers` and `permissionMode`.
 - The main agent delegates by matching the request to `description`.
 - A subagent cannot start another subagent. Anything that needs several agents must be coordinated from the main conversation (see `creating-orchestration-packs`).
@@ -81,7 +79,7 @@ shell_tool = false
 - Required fields: `name`, `description`, `developer_instructions`. Optional ones include `model`, `model_reasoning_effort`, `sandbox_mode` and agent-local `mcp_servers`.
 - There is no per-agent tool allowlist. Restrict with `sandbox_mode`, turn the shell off with `[features] shell_tool = false`, and state edit limits in `developer_instructions`. The agent inherits the parent session's sandbox; the file sets defaults, not hard isolation.
 - Personal agents go in `~/.codex/agents/`. Codex does not load agents from plugins, so a plugin can only ship the TOML files for the user to copy.
-- This collection writes Codex names with underscores (`scenario_risk_reviewer`).
+- For Codex in a user's project, write names with underscores (`scenario_risk_reviewer`).
 - A subagent cannot start another subagent.
 
 ## Porting checklist

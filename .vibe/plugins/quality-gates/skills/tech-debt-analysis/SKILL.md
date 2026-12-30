@@ -3,6 +3,7 @@ name: tech-debt-analysis
 description: "Analyzes technical debt in codebases, test suites, architecture, dependencies, and delivery workflows from observable signals, and produces a prioritized register and remediation roadmap with severity, risk, effort, and ROI. Use when auditing repository health, explaining slow delivery or flaky tests, planning refactoring, or deciding what to fix now versus defer. For skipped checks and expired waivers, use governing-quality-waivers; for code nobody on the team understands, use assessing-comprehension-debt."
 argument-hint: "Repository scope, system type, current pain points, and desired output"
 user-invocable: true
+disable-model-invocation: false
 ---
 
 # Technical Debt Analysis

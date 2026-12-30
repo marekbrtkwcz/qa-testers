@@ -2,7 +2,7 @@
 
 Starting point for one hook with a Copilot and a Claude Code implementation. Replace placeholders, delete the host you do not target, and keep the policy as small as possible. Event names, payloads and outputs per host: `host-hook-formats.md`. Codex uses `.codex/hooks.json` and supports fewer events; adapt from the Claude Code version and re-check the Codex docs.
 
-In this collection the same files go in `src/hooks/<name>/`: `hook.yaml`, `copilot/` (the `hooks.json` and scripts below) and `claude/` (`hooks.json` and the `.cjs` script). See the repository's `CONTRIBUTING.md`.
+In this project the hook goes in `.vibe/plugins/<plugin>/ai.mistral.vibe/hooks.toml` with the script under `.vibe/plugins/<plugin>/hooks/`; the Copilot and Claude Code layouts below are for a user's own project.
 
 ## `README.md`
 

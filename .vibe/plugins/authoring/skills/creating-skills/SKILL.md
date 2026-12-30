@@ -1,8 +1,9 @@
 ---
 name: creating-skills
-description: "Creates agent skills (a `SKILL.md` folder plus optional resources) that load in GitHub Copilot, Claude Code and OpenAI Codex: a description that triggers on the right requests, a lean body with progressive disclosure, checkable steps, and a validation pass. Use when packaging repeatable know-how as a skill the agent picks up on its own, splitting a bloated SKILL.md into body plus resources, fixing a skill that fires on the wrong requests or never fires, or adding a skill to this collection, even if the user only says 'turn this into something reusable'. For a command the user runs on purpose, use `creating-prompts`; to test how an existing skill behaves, use `testing-agent-skills`."
+description: "Creates agent skills (a `SKILL.md` folder plus optional resources) that load in GitHub Copilot, Claude Code and OpenAI Codex: a description that triggers on the right requests, a lean body with progressive disclosure, checkable steps, and a validation pass. Use when packaging repeatable know-how as a skill the agent picks up on its own, splitting a bloated SKILL.md into body plus resources, fixing a skill that fires on the wrong requests or never fires, or adding a skill to this project's `.vibe/plugins/`, even if the user only says 'turn this into something reusable'. For a command the user runs on purpose, use `creating-prompts`; to test how an existing skill behaves, use `testing-agent-skills`."
 argument-hint: "Capability to package, the requests that should trigger it, the expected output, and any reference material"
 user-invocable: true
+disable-model-invocation: false
 ---
 
 # Creating Skills
@@ -15,10 +16,10 @@ Decide this first, because it changes the folder, the allowed frontmatter and th
 
 | Writing for | Source location | Frontmatter | Check |
 | --- | --- | --- | --- |
-| **This collection** | `src/skills/<name>/SKILL.md`, supporting files in `resources/` | Only the keys listed in the repository's `CONTRIBUTING.md` ("Skill frontmatter"); anything else fails validation | Add it to one bundle in `bundles.yaml`, then `npm run validate` |
+| **This project** | `.vibe/plugins/<plugin>/skills/<name>/SKILL.md`, supporting files in `resources/` | Only the keys `scripts/validate.mjs` accepts (`name`, `description`, `user-invocable`, `disable-model-invocation`, `argument-hint`); anything else fails validation | Edit the project-local file directly, then run `node scripts/validate.mjs` from the project root |
 | **A user's own project** | The host's skill folder, see [Per-host summary](#per-host-summary) | `name` + `description`, plus host-specific keys only when that host is the only target | The host's own validator if it has one, then a live trigger test |
 
-In this collection a skill must work in every host, so its body names no host unless the skill is about hosts (the validator warns otherwise). Never edit the copies under `plugins/`: `npm run build` regenerates them.
+This is a Vibe-only project: the skill file under `.vibe/plugins/` is the only copy, so edit it directly — there is no build step and no generated copy to keep in sync. Keep the body host-neutral unless the skill is about hosts.
 
 ## What makes a skill work in every host
 
@@ -29,7 +30,7 @@ In this collection a skill must work in every host, so its body names no host un
 - one clause routing a near neighbour by its exact name, when one exists
 - no workflow summary: an agent that reads the steps in the description may follow them and skip the body
 
-**Name the activity, not the topic.** `analyzing-test-reports`, not `reports`. Lowercase letters, digits and single hyphens, max 64 characters, equal to the folder name. Gerund form is this collection's convention.
+**Name the activity, not the topic.** `analyzing-test-reports`, not `reports`. Lowercase letters, digits and single hyphens, max 64 characters, equal to the folder name. Gerund form is this project's convention.
 
 **Keep the body lean.** Under 500 lines. Inline what every run needs; move what only some runs need into supporting files one level deep, each linked with a "read when…" condition. A pointer without a condition gets read every time or never.
 
@@ -51,7 +52,7 @@ Settle, from the request or by asking one question at a time:
 
 - the job the skill performs and the artifact it produces
 - the requests that should trigger it, and the near-miss requests that should not
-- the nearest existing skills (in this collection: `ls src/skills`), and how this one differs
+- the nearest existing skills (in this project: `ls .vibe/plugins/*/skills`), and how this one differs
 
 Stop and recommend another asset type when the need is not a skill: a command the user runs on purpose (`creating-prompts`), a standing role with its own tool limits (`creating-custom-agents`), rules that apply while editing certain files (`creating-instructions`), or enforcement that must not depend on the model (`creating-hooks`).
 
@@ -64,7 +65,7 @@ Write it before the body. Read it back against three requests that should trigge
 ```
 <skill-name>/
 ├── SKILL.md          required
-├── resources/        templates, examples, checklists, references (this collection's convention)
+├── resources/        templates, examples, checklists, references (this project's convention)
 ├── scripts/          optional: repeated deterministic work
 └── assets/           optional: files copied into the output
 ```
@@ -80,7 +81,7 @@ A "When to Use" list in the body does nothing once the skill has triggered; put 
 ### 5. Validate
 
 - Run the checklist: [`resources/skill-quality-checklist.md`](resources/skill-quality-checklist.md).
-- In this collection: `npm run validate` passes with no warning for the new skill.
+- In this project: `node scripts/validate.mjs` passes with no error for the new skill.
 - In a user's project: run the host's validator where one exists (see the host reference), then try three triggering requests and two near-misses in a fresh session.
 - For behaviour that must not regress, hand off to `testing-agent-skills`.
 
@@ -129,4 +130,4 @@ All three also load skills from installed plugins (`creating-plugins`). Install 
 - The description states what and when, routes the nearest neighbour, and summarises no workflow.
 - The body is under 500 lines, every step ends in a checkable criterion, and every supporting file is linked with a "read when" condition, one level deep.
 - At least one template or checklist exists where the output shape matters.
-- In this collection: the skill is in one bundle, the body names no host (unless it is about hosts), and `npm run validate` passes. In a user's project: the folder sits in the host's skill location and triggered on the test requests in a fresh session.
+- In this project: the skill sits in `.vibe/plugins/<plugin>/skills/<name>/`, and `node scripts/validate.mjs` passes. In a user's project: the folder sits in the host's skill location and triggered on the test requests in a fresh session.

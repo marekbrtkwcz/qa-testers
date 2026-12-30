@@ -1,6 +1,6 @@
 # Skills per host
 
-Read this when a skill is going into a user's own project, or when you want a host-specific extra. For skills in this collection, the source format in the repository's `CONTRIBUTING.md` wins: the build copies `src/skills/<name>/` unchanged into every host's plugin.
+Read this when a skill is going into a user's own project, or when you want a host-specific extra. For skills in this project, the file under `.vibe/plugins/<plugin>/skills/<name>/` is the only copy — edit it directly and run `node scripts/validate.mjs`; the host formats below are for a user's own project.
 
 ## What is the same everywhere
 
@@ -45,7 +45,7 @@ Older Claude Code projects keep user-run prompts in `.claude/commands/<name>.md`
 | | |
 | --- | --- |
 | Project | `.agents/skills/<name>/` |
-| Personal | `~/.agents/skills/<name>/` (this collection's install table); OpenAI's own skills also use `$CODEX_HOME/skills/<name>/` |
+| Personal | `~/.agents/skills/<name>/`; OpenAI's own skills also use `$CODEX_HOME/skills/<name>/` |
 | Plugin | the folder the plugin manifest's `skills` path points to |
 | Run by hand | `$name` |
 | Frontmatter | `name` and `description`; keep host metadata out of the frontmatter |
@@ -68,6 +68,6 @@ policy:
 ## Writing one skill for all three
 
 - Keep frontmatter to `name` and `description` (plus `license` if needed). Each extra key works in one host and is ignored or misread in the others.
-- If the skill must only run on demand, express that per host: `disable-model-invocation: true` for Claude Code and `policy.allow_implicit_invocation: false` in `agents/openai.yaml` for Codex. This collection's build does exactly that for every command.
+- If the skill must only run on demand, express that per host: `disable-model-invocation: true` for Claude Code and `policy.allow_implicit_invocation: false` in `agents/openai.yaml` for Codex. In this project you set these keys directly in the project-local `SKILL.md` — there is no build step.
 - Name capabilities, not tools, in the body: "search the project", not a host's tool name.
 - Ship supporting files as real files, not symlinks: Codex drops symlinks when it caches a plugin.

@@ -1,8 +1,9 @@
 ---
 name: creating-custom-agents
-description: "Creates custom agents (subagents): a focused role with its own instructions, the fewest tools the job needs, explicit boundaries, stop conditions and an output contract, written as a Copilot `.agent.md`, a Claude Code agent file, a Codex agent TOML, or this collection's single-source agent format. Use when a recurring job needs its own role or tool limits, when an existing agent has grown too broad or has too many tools, or when a review step should run separately from the work it reviews. For several cooperating agents with an orchestrator, use `creating-orchestration-packs`; for reusable procedure without a role, use `creating-skills`."
+description: "Creates custom agents (subagents): a focused role with its own instructions, the fewest tools the job needs, explicit boundaries, stop conditions and an output contract, written as a Copilot `.agent.md`, a Claude Code agent file, a Codex agent TOML, or this project's Vibe agent TOML. Use when a recurring job needs its own role or tool limits, when an existing agent has grown too broad or has too many tools, or when a review step should run separately from the work it reviews. For several cooperating agents with an orchestrator, use `creating-orchestration-packs`; for reusable procedure without a role, use `creating-skills`."
 argument-hint: "Agent purpose, who invokes it, the tools it needs, and nearby agents or skills"
 user-invocable: true
+disable-model-invocation: false
 ---
 
 # Creating Custom Agents
@@ -13,10 +14,10 @@ A custom agent is a named role the main agent (or the user) hands work to. It ru
 
 | Writing for | Source | Tools are declared as | Check |
 | --- | --- | --- | --- |
-| **This collection** | `src/agents/<name>.md` with `name`, `title`, `description`, `capabilities`, `mcp` (see the repository's `CONTRIBUTING.md`, "Agent frontmatter") | Host-neutral `capabilities`; the build writes each host's file | Add it to one bundle in `bundles.yaml`; `npm run validate` |
+| **This project** | `.vibe/plugins/<plugin>/ai.mistral.vibe/agents/<name>.toml` with `schema_version`, `agent_type`, `display_name`, `description`, `instructions`, `enabled_tools` | Vibe tool names in `enabled_tools` | Edit the project-local file directly; `node scripts/validate.mjs` |
 | **A user's project** | The host's agent folder, see [Per-host summary](#per-host-summary) | That host's tool names | Run the agent on one real task |
 
-In this collection, never pin a model and never name a host in the body; the build handles hosts.
+In this project, never pin a model in the agent file; edit the TOML directly — there is no build step.
 
 ## Decide whether an agent is the right asset
 
@@ -56,12 +57,12 @@ Start from [`resources/custom-agent.template.agent.md`](resources/custom-agent.t
 
 ### 3. Write the host wrapper
 
-The body is the same everywhere. Wrap it in the target's format: this collection's source frontmatter, or each host's native file from [`resources/host-agent-formats.md`](resources/host-agent-formats.md) (read it whenever the agent goes into a user's project).
+The body is the same everywhere. Wrap it in the target's format: this project's Vibe agent TOML, or each host's native file from [`resources/host-agent-formats.md`](resources/host-agent-formats.md) (read it whenever the agent goes into a user's project).
 
 ### 4. Validate
 
 - Run [`resources/custom-agent-quality-checklist.md`](resources/custom-agent-quality-checklist.md).
-- This collection: `npm run validate` passes; the agent is in one bundle; any command that names it with `agent:` is in the same bundle.
+- This project: `node scripts/validate.mjs` passes; any skill that names the agent ships in the same plugin under `.vibe/plugins/`.
 - A user's project: invoke the agent on one real task and check that it stayed in scope, used only its tools and returned the contract.
 
 ## Per-host summary
@@ -74,7 +75,7 @@ The body is the same everywhere. Wrap it in the target's format: this collection
 | Can start other agents | Yes, with the `agent` tool | No: subagents cannot start subagents | No: subagents cannot start subagents |
 | From a plugin | Loaded | Loaded | Not loaded; copy the TOML into `.codex/agents/` |
 
-This collection's capability mapping (from `scripts/lib/hosts.js`):
+Capability names mapped to each host's tools (reference for user projects targeting several hosts; this Vibe-only project declares `enabled_tools` directly):
 
 | Capability | Copilot | Claude Code | Codex |
 | --- | --- | --- | --- |
@@ -117,5 +118,5 @@ This collection's capability mapping (from `scripts/lib/hosts.js`):
 - The role, what it does not own, and who it hands off to fit in one short paragraph.
 - Every granted tool or capability is used by the workflow; reviewers have no edit.
 - The body has stop conditions with a cap and an exact output contract.
-- No model is pinned in this collection's source; in a user's project, a model is set only when the user asked.
-- This collection: the agent is in one bundle and `npm run validate` passes. A user's project: the file sits in the host's agent folder and handled one real task within scope.
+- No model is pinned in this project's agent files; in a user's project, a model is set only when the user asked.
+- This project: the agent TOML sits under `.vibe/plugins/<plugin>/ai.mistral.vibe/agents/` and `node scripts/validate.mjs` passes. A user's project: the file sits in the host's agent folder and handled one real task within scope.

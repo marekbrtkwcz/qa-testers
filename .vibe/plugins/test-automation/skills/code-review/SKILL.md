@@ -3,6 +3,7 @@ name: code-review
 description: 'Performs a quick review of a small diff, single file, function, or snippet: checks the change against its stated goal, names each finding with file:line, a severity, and a fix, and ends with a verdict. Use when the user asks to review, look over, or sanity-check a small, low-risk change before merging or pushing, including when the code is pasted inline and the request only asks whether anything is wrong. For multi-file pull requests, refactors, or high-risk areas, use code-review-advanced; for a test-code-only audit, use unslop-tests.'
 argument-hint: 'The diff, file, or snippet to review, plus the goal of the change'
 user-invocable: true
+disable-model-invocation: false
 ---
 
 # Quick Code Review

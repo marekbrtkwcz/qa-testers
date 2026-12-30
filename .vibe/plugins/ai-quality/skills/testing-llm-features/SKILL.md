@@ -3,6 +3,7 @@ name: testing-llm-features
 description: 'Builds an offline eval suite for LLM-powered features: golden reference cases per prompt template, deterministic scoring where possible, a regression gate on prompt, model and retrieval changes, and CI wiring with promptfoo, Vitest or deepeval. Use when a product ships prompts, agents or RAG, when a model or prompt upgrade needs a regression check, when LLM output is currently verified by someone eyeballing it, or when asked how to test a feature whose output is non-deterministic.'
 argument-hint: 'The feature, its prompts and model config, what "good output" means for it, and the current test/CI setup'
 user-invocable: true
+disable-model-invocation: false
 ---
 
 # Testing LLM Features

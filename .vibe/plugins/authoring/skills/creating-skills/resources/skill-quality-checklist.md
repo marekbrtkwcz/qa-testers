@@ -38,7 +38,7 @@ Run this before handing off a skill. Every box should be provable from the files
 ## Host fit
 
 - [ ] Frontmatter holds only `name`, `description` and keys every target host accepts; host-only keys appear only when that host is the sole target.
-- [ ] **This collection:** keys are within `CONTRIBUTING.md`, the skill is in exactly one bundle in `bundles.yaml`, the body names no host unless the skill is about hosts, and `npm run validate` passes. No file under `plugins/` was edited.
+- [ ] **This project:** the skill sits under `.vibe/plugins/<plugin>/skills/<name>/` with only the frontmatter keys `scripts/validate.mjs` accepts, and `node scripts/validate.mjs` passes. There are no generated copies under `plugins/` to avoid — every file there is a hand-maintained source.
 - [ ] **A user's project:** the folder sits in the host's skill location; for Codex, `agents/openai.yaml` matches the skill if present.
 
 ## Smells that call for a rewrite

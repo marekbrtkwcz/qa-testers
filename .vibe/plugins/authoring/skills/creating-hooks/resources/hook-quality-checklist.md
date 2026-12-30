@@ -25,7 +25,7 @@ Run this before handing off a hook.
 
 ## Host fit
 
-- [ ] **This collection:** `src/hooks/<name>/hook.yaml` lists `hosts`, there is one folder per listed host, the Claude Code script runs as `node` with `${CLAUDE_PLUGIN_ROOT}`, and `npm run validate` passes.
+- [ ] **This project:** the hook is a `[[hooks]]` entry in `.vibe/plugins/<plugin>/ai.mistral.vibe/hooks.toml`, its script runs as `node "${PLUGIN_ROOT}/hooks/<script>.cjs"` and stays inside the plugin folder, and `node scripts/validate.mjs` passes.
 - [ ] **A user's project:** the config sits where the host reads it (`.github/hooks/`, `.claude/settings.json` or a plugin's `hooks/hooks.json`, `.codex/hooks.json` with the feature flag on).
 
 ## Smells that call for a rewrite

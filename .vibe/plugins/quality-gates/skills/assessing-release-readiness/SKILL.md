@@ -3,6 +3,7 @@ name: assessing-release-readiness
 description: 'Produces an evidence-backed go/no-go recommendation: exit criteria status, open-defect risk profile, coverage against risk, environment parity, rollback readiness, and the residual risk stated plainly. Use when preparing a release sign-off, when someone asks whether a build is ready to ship, or when a decision to release is being made on impressions rather than evidence.'
 argument-hint: 'Release candidate or version, scope of the change, test results, open defects, exit criteria if they exist, and the rollback plan'
 user-invocable: true
+disable-model-invocation: false
 ---
 
 # Assessing Release Readiness
