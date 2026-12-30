@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- k6 hardening across the project:
+  - `qa_k6` MCP server now starts with `--preload` (`.vibe/config.toml`) so the k6 documentation bundles are available from the first query.
+  - `scripts/validate.mjs` gained a live `k6 x mcp` smoke test: it sends a JSON-RPC `initialize` handshake and verifies the server responds (skipped when k6 is not on `PATH`, same as the version check).
+  - `tests/perf/templates/` with five ready-to-use k6 scripts: `load.js`, `stress.js`, `spike.js`, `soak.js`, `ci-check.js`, plus a README documenting `K6_WEB_DASHBOARD` and common env vars.
+  - `.k6/config.json` with project-local k6 defaults (extended summary trend stats, no color, ms time unit).
+  - `perc-qa-strategist` subagent now has `qa_k6` tools enabled for planning performance coverage.
+  - `testing-performance-and-load` skill gained an "Output and dashboards" section: built-in web dashboard (`K6_WEB_DASHBOARD`), `--summary-export`, k6 Cloud, InfluxDB+Grafana, StatsD, CSV, JSON streaming.
+  - README.md: "Installing the tools" section with per-OS k6 install commands (Linux apt/dnf/apk/Arch, macOS brew/MacPorts, Windows winget/choco/scoop, Docker, binary), Node.js, and MCP servers; "Updating the tools" table; k6 built-in dashboard quickstart.
 - Two new subagents in `non-functional-testing`: `performance-engineer` (k6-based load/stress/spike/soak testing via `qa_k6`) and `security-auditor` (OWASP-informed security testing via `qa_chrome_devtools` and `qa_playwright` — authorization gate, IDOR/access-control matrix, session behaviour, security headers, disclosure-path reporting). Agent count: 45 → 47.
 - `CONTRIBUTING.md` with the contribution workflow and the naming convention for skills: an imperative name (e.g. `fix-tests`) is a user-invocable command (`disable-model-invocation: true`) that delegates to its gerund counterpart; a gerund name (e.g. `fixing-tests`) is the model-invocable source skill holding `resources/` and the actual instructions.
 - `.editorconfig` enforcing UTF-8, LF line endings, 2-space indentation, and final newlines (Markdown keeps trailing double spaces as hard line breaks).

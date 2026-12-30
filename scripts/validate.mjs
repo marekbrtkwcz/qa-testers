@@ -319,6 +319,47 @@ function checkK6Version() {
   }
 }
 
+function checkK6McpSmokeTest() {
+  // Sends a JSON-RPC initialize to `k6 x mcp` and expects a valid response.
+  // Proves the MCP server starts and speaks the protocol, not just that the binary exists.
+  const initRequest = JSON.stringify({
+    jsonrpc: '2.0',
+    id: 1,
+    method: 'initialize',
+    params: {
+      protocolVersion: '2024-11-05',
+      capabilities: {},
+      clientInfo: { name: 'qa-testers-validator', version: '0.1.0' },
+    },
+  });
+  const result = spawnSync('k6', ['x', 'mcp', '--quiet', '--preload'], {
+    input: `${initRequest}\n`,
+    encoding: 'utf8',
+    timeout: 30000,
+  });
+  if (result.error) {
+    if (result.error.code === 'ENOENT') {
+      console.log('k6 not found on PATH; skipping k6 x mcp smoke test');
+      return;
+    }
+    fail(`k6 x mcp smoke test: failed to spawn: ${result.error.message}`);
+    return;
+  }
+  // The process may be killed by timeout (expected — MCP servers run forever).
+  // We only care about stdout: it must contain a JSON-RPC response with a result.
+  const output = result.stdout || '';
+  if (!output.includes('"result"') && !output.includes('"jsonrpc"')) {
+    fail(`k6 x mcp smoke test: no JSON-RPC response in stdout. stderr: ${(result.stderr || '').slice(0, 500)}`);
+    return;
+  }
+  // Verify it looks like a proper initialize response
+  if (!output.includes('"serverInfo"') && !output.includes('"protocolVersion"')) {
+    fail(`k6 x mcp smoke test: response does not look like an initialize result. stdout: ${output.slice(0, 500)}`);
+    return;
+  }
+  console.log('k6 x mcp smoke test: OK (initialize handshake succeeded)');
+}
+
 function checkGeneratedArtifacts() {
   const markers = walk(pluginRoot, (file) => file.endsWith('.vibe-generated'));
   if (markers.length) fail(`found ${markers.length} stale .vibe-generated markers`);
@@ -640,6 +681,7 @@ try {
   const agentFiles = checkAgents();
   checkMcp(agentFiles);
   checkK6Version();
+  checkK6McpSmokeTest();
   checkGeneratedArtifacts();
   checkResources();
   const hookRegistrations = checkHooks();

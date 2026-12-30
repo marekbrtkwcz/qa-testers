@@ -33,7 +33,12 @@ qa-testers/
 ├── docs/
 │   └── skills-index.md                 # Table of all 98 skills, generated from skill frontmatter
 ├── scripts/
-│   └── validate.mjs                    # Project validator: structure, references, MCP config, hooks
+│   └── validate.mjs                    # Project validator: structure, references, MCP config, k6 smoke test, hooks
+├── tests/
+│   └── perf/
+│       └── templates/                  # k6 script templates: load, stress, spike, soak, ci-check
+├── .k6/
+│   └── config.json                     # Project-local k6 defaults (summary stats, no color)
 ├── AGENTS.md                           # Project rules for agents
 ├── CHANGELOG.md                        # Keep a Changelog format, SemVer
 ├── CONTRIBUTING.md                     # Contribution workflow and skill naming convention
@@ -48,7 +53,7 @@ qa-testers/
 
 ## Validation
 
-Run `node scripts/validate.mjs`. It checks project structure, references, shared MCP configuration, the local k6 version (minimum `v0.50.0` for `k6 x mcp`, skipped when k6 is not installed), hook registration and hook smoke tests; it does not replace `/reload-plugins` or live MCP tests.
+Run `node scripts/validate.mjs`. It checks project structure, references, shared MCP configuration, the local k6 version (minimum `v0.50.0` for `k6 x mcp`, skipped when k6 is not installed), a live `k6 x mcp` JSON-RPC initialize smoke test (skipped when k6 is not installed), hook registration and hook smoke tests; it does not replace `/reload-plugins` or live MCP tests.
 
 GitHub Actions runs the same command on every push and pull request (`.github/workflows/validate.yml`) and fails on a non-zero exit. The check is advisory until `Validate / validate` is configured as a required check in branch protection.
 
@@ -56,9 +61,59 @@ GitHub Actions runs the same command on every push and pull request (`.github/wo
 
 - Node.js: the exact version is pinned in `.github/workflows/validate.yml`.
 - Playwright MCP and Chrome DevTools MCP: exact package versions are pinned in `.vibe/config.toml`; both use `npx` and may need network access on first use. Validation rejects ranges and `@latest`.
-- k6: the local baseline is `v2.4.0` from `k6 version`; install the binary separately. The validator asserts a minimum of `v0.50.0` when k6 is installed, because `k6 x mcp` (the `qa_k6` server in `.vibe/config.toml`) requires k6 v0.50.0 or newer; if `k6` is not on `PATH` the check is skipped with a note and does not fail.
+- k6: the local baseline is `v2.4.0` from `k6 version`; install the binary separately. The validator asserts a minimum of `v0.50.0` when k6 is installed, because `k6 x mcp` (the `qa_k6` server in `.vibe/config.toml`) requires k6 v0.50.0 or newer; if `k6` is not on `PATH` the check is skipped with a note and does not fail. The validator also runs a `k6 x mcp` smoke test (JSON-RPC initialize handshake).
 
 These are configuration and local baselines, not live MCP interoperability results; the validator does not start MCP sessions.
+
+## Installing the tools
+
+### k6
+
+| OS | Command |
+| --- | --- |
+| Linux (Debian/Ubuntu) | `sudo gpg -k && sudo gpg --no-default-keyring --keyring /usr/share/keyrings/k6-archive-keyring.gpg --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys C5AD17C747E3415A3642D57D77C6C491D6AC1D69 && echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main" \| sudo tee /etc/apt/sources.list.d/k6.list && sudo apt-get update && sudo apt-get install k6` |
+| Linux (Fedora/RHEL/CentOS) | `sudo dnf install https://dl.k6.io/rpm/repo.rpm && sudo dnf install k6` |
+| Linux (Alpine) | `apk add k6` |
+| Linux (Arch) | `pacman -S k6` |
+| macOS (Homebrew) | `brew install k6` |
+| macOS (MacPorts) | `sudo port install k6` |
+| Windows (winget) | `winget install k6 --source winget` |
+| Windows (Chocolatey) | `choco install k6` |
+| Windows (Scoop) | `scoop install k6` |
+| Any (Docker) | `docker run --rm -i grafana/k6 run - <script.js` |
+| Any (binary) | Download from https://github.com/grafana/k6/releases |
+
+Verify: `k6 version` — must print `v0.50.0` or newer for `k6 x mcp`.
+
+### Node.js
+
+Required for hook scripts and the validator. Install via [nvm](https://github.com/nvm-sh/nvm) or your package manager. The CI pins an exact version in `.github/workflows/validate.yml`.
+
+### Playwright MCP and Chrome DevTools MCP
+
+No separate install needed — both run via `npx` with pinned versions in `.vibe/config.toml`. First use downloads the package automatically.
+
+## Updating the tools
+
+| Tool | How to update |
+| --- | --- |
+| k6 | `sudo apt-get update && sudo apt-get install --only-upgrade k6` (apt) · `brew upgrade k6` (macOS) · `winget upgrade k6` (Windows) |
+| Playwright MCP | Bump the pinned version in `.vibe/config.toml` (`@playwright/mcp@X.Y.Z`) |
+| Chrome DevTools MCP | Bump the pinned version in `.vibe/config.toml` (`chrome-devtools-mcp@X.Y.Z`) |
+| Node.js | `nvm install <version>` and update `.github/workflows/validate.yml` |
+
+After updating any pinned version, run `node scripts/validate.mjs` to confirm the new version passes all checks. Update `.vibe/config.toml` versions deliberately in their own commit so the diff is reviewable.
+
+## k6 built-in dashboard
+
+k6 ships a web dashboard — no external service required:
+
+```bash
+K6_WEB_DASHBOARD=true k6 run tests/perf/templates/load.js
+# Opens http://localhost:5665 — live VUs, RPS, p95/p99, error rate
+```
+
+Ready-made k6 script templates live in [`tests/perf/templates/`](tests/perf/templates/) (load, stress, spike, soak, CI check).
 
 ## Contributing
 

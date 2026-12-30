@@ -136,6 +136,27 @@ Use `./resources/perf-report-template.md`. It requires:
 
 Add a lightweight CI check when there is something worth protecting: a short run at modest load, thresholds set generously enough not to be flaky, and a comparison against the last release. Recipes in `./resources/k6-recipes.md`. Its job is catching an order-of-magnitude regression, not measuring capacity.
 
+## Output and dashboards
+
+k6 ships a **built-in web dashboard** — no external service needed:
+
+```bash
+K6_WEB_DASHBOARD=true k6 run script.js
+# Opens http://localhost:5665 with live graphs: VUs, RPS, p95/p99, error rate
+K6_WEB_DASHBOARD_PORT=8080 k6 run script.js   # custom port
+```
+
+Other output options:
+
+- **`--summary-export=summary.json`** — JSON summary for CI artifacts and baseline comparison. Always export this in CI.
+- **k6 Cloud** — `K6_CLOUD_TOKEN=... k6 cloud script.js` for distributed runs and historical dashboards (paid, but free tier exists).
+- **InfluxDB + Grafana** — `k6 run --out influxdb=http://localhost:8086/k6 script.js`, then use the official k6 Grafana dashboard (ID 2587).
+- **StatsD** — `K6_STATSD_ADDR=localhost:8125 k6 run script.js` for real-time metrics into existing monitoring.
+- **CSV** — `--out csv=results.csv` for spreadsheet analysis.
+- **JSON streaming** — `--out json=results.jsonl` for line-by-line processing.
+
+For CI regression gates, always combine `--summary-export` with artifact upload so the result is inspectable after the job ends.
+
 ## Common Failure Modes
 
 - reporting the average, which describes nobody and hides the tail

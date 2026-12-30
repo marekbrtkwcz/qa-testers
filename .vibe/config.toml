@@ -24,7 +24,7 @@ args = [
 name = "qa_k6"
 transport = "stdio"
 command = "k6"
-args = ["x", "mcp", "--quiet"]
+args = ["x", "mcp", "--quiet", "--preload"]
 
 [[mcp_servers]]
 name = "qa_chrome_devtools"
