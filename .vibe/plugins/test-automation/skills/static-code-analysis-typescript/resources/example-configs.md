@@ -37,7 +37,6 @@ One config file replaces ESLint config + Prettier config + import-sort plugin.
     }
   },
   "json": { "formatter": { "enabled": true } },
-  "organizeImports": { "enabled": true },
   "assist": { "enabled": true, "actions": { "source": { "organizeImports": "on" } } }
 }
 ```

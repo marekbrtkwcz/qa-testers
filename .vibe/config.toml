@@ -3,6 +3,7 @@ name = "qa_playwright"
 transport = "stdio"
 command = "npx"
 args = [
+  "--yes",
   "@playwright/mcp@0.0.88",
   "--caps",
   "vision,pdf,devtools,network,storage,config,testing",

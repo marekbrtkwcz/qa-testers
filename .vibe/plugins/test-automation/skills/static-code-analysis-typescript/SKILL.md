@@ -45,7 +45,7 @@ A setup that is:
 
 ## Recommended Outcome
 
-- `biome.json` with recommended rules, formatter, and organizeImports
+- `biome.json` with recommended rules, formatter, and import sorting (Biome 2.x `assist`)
 - strict `tsconfig.json` with `noEmit: true`
 - `husky` + `lint-staged` running `biome check --write` on staged files
 - CI commands that do not mutate files (`biome check .`)
@@ -76,7 +76,7 @@ Use [`npm-check-updates`](https://www.npmjs.com/package/npm-check-updates) (`ncu
 | Script | What it does |
 | --- | --- |
 | `deps:check` | Lists outdated packages (non-mutating, safe for CI) |
-| `deps:upgrade` | Upgrades everything to latest within semver range, then installs |
+| `deps:upgrade` | Upgrades everything to latest (including majors beyond the current range), then installs; use `--target minor` / `--target patch` to stay within range |
 | `deps:upgrade:patch` / `:minor` | Only patch/minor bumps (safer) |
 | `deps:upgrade:interactive` | Interactive picker — choose each upgrade one by one |
 | `deps:upgrade:filter` | Upgrade only specific packages: `npm run deps:upgrade:filter -- typescript @types/node` |
@@ -112,8 +112,9 @@ ncu --packageFile packages/app/package.json  # monorepo: target specific package
 
 ```yaml
 - name: Check for outdated dependencies
-  run: npx npm-check-updates --target patch
-  # exits non-zero if patch updates are available
+  run: npx npm-check-updates --target patch --errorLevel 2
+  # --errorLevel 2 makes ncu exit 1 when updates are available;
+  # without it ncu exits 0 even with outdated deps, so the gate never fails
 ```
 
 Or as a weekly scheduled workflow that opens a PR with upgrades (Dependabot alternative).
@@ -150,7 +151,7 @@ Use the baseline in `./resources/example-configs.md`. Key points:
 
 - `formatter`: enabled, 2-space indent, single quotes, semicolons, trailing commas
 - `linter.rules.recommended`: true (plus `suspicious.noExplicitAny: warn`, `style.useConst: error`)
-- `organizeImports.enabled`: true (replaces all import-sorting plugins)
+- `assist.actions.source.organizeImports`: "on" (Biome 2.x; replaces all import-sorting plugins — the Biome 1.x key `organizeImports.enabled` is rejected by Biome 2.x as an unknown key)
 - `files.includes`: ignore generated artifacts (`playwright-report/**`, `test-results/**`, `dist/**`, `package-lock.json`)
 - Playwright artifacts should always be ignored
 
@@ -169,7 +170,7 @@ CI must only use non-mutating commands (`check:ci`, `lint`, `format:check`, `tsc
 
 - `strict: true`
 - `module: "ESNext"` + `moduleResolution: "bundler"` for ESM projects with no emit
-- `noEmit: true` (Biome handles transpilation where needed, tsc is type-check only)
+- `noEmit: true` (tsc is type-check only; Biome lints and formats but does not transpile, so nothing emits)
 - Add `typescript` directly to `devDependencies` when `tsc` is invoked from scripts
 
 ### 6. Set up Husky + lint-staged
@@ -259,7 +260,7 @@ npm run check:ci && npm run tsc:check   # verify
 
 ## Completion Checklist
 
-- [ ] `biome.json` exists with recommended rules, formatter, organizeImports
+- [ ] `biome.json` exists with recommended rules, formatter, import sorting (assist)
 - [ ] No ESLint/Prettier dependencies remain (or migration is documented)
 - [ ] `check` (mutating) and `check:ci` (non-mutating) scripts exist
 - [ ] `tsc:check` passes, `typescript` is a direct devDependency

@@ -36,7 +36,10 @@ Write scripts in **TypeScript** (`.ts`) — k6 v0.57+ runs them natively via esb
 // Load test shape
 import http from 'k6/http';
 import { check, sleep } from 'k6';
+import { Counter } from 'k6/metrics';
 import type { Options } from 'k6/options';
+
+const checkoutCompleted = new Counter('checkout_completed');
 
 export const options: Options = {
   stages: [
@@ -52,8 +55,16 @@ export const options: Options = {
 };
 
 export default function (): void {
-  const res = http.get('https://target/api/products', { tags: { name: 'product-list' } });
-  check(res, { 'status 200': (r) => r.status === 200 });
+  const list = http.get('https://target/api/products', { tags: { name: 'product-list' } });
+  check(list, { 'list status 200': (r) => r.status === 200 });
+  const res = http.post(
+    'https://target/api/checkout',
+    JSON.stringify({ items: [1] }),
+    { headers: { 'Content-Type': 'application/json' }, tags: { name: 'checkout' } },
+  );
+  if (check(res, { 'checkout status 200': (r) => r.status === 200 })) {
+    checkoutCompleted.add(1);
+  }
   sleep(1); // think time
 }
 ```
