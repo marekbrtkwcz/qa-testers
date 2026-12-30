@@ -1,0 +1,45 @@
+[[mcp_servers]]
+name = "qa_playwright"
+transport = "stdio"
+command = "npx"
+args = [
+  "@playwright/mcp@0.0.88",
+  "--caps",
+  "vision,pdf,devtools,network,storage,config,testing",
+  "--ignore-https-errors",
+  "--timeout-action",
+  "30000",
+  "--timeout-navigation",
+  "180000",
+  "--timeout-settle",
+  "2000",
+  "--image-responses",
+  "allow",
+  "--snapshot-boxes",
+  "--snapshot-mode",
+  "full",
+]
+
+[[mcp_servers]]
+name = "qa_k6"
+transport = "stdio"
+command = "k6"
+args = ["x", "mcp", "--quiet"]
+
+[[mcp_servers]]
+name = "qa_chrome_devtools"
+transport = "stdio"
+command = "chrome-devtools-mcp"
+args = [
+  "--categoryExtensions",
+  "--categoryExperimentalThirdParty",
+  "--categoryExperimentalWebmcp",
+  "--categoryPwa",
+  "--experimentalVision",
+  "--experimentalDevtools",
+  "--experimentalStructuredContent",
+  "--experimentalIncludeAllPages",
+  "--memoryDebugging",
+  "--redactNetworkHeaders",
+  "--no-usageStatistics",
+]

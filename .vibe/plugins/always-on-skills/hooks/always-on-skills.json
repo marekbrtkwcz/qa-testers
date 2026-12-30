@@ -1,7 +1,5 @@
 {
   "version": 1,
-  "instructionsPath": ".github/instructions/always-on-skills.instructions.md",
-  "logPath": ".github/logs/always-on-skills.log",
   "skills": [
     {
       "name": "unslop-tests",

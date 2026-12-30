@@ -13,7 +13,7 @@ You are the orchestrator in this conversation. Coordinate the work and hand each
 
 The root conversation can spawn one level in Vibe 3.2.9. A spawned orchestrator cannot spawn further subagents in this version; in that case return the packet to this conversation and perform the step here. If an agent is unavailable, state the fallback in the summary.
 
-Vibe 3.2.9 subagent sessions do not inherit MCP; perform browser, OpenAPI or other MCP-dependent exploration in this root conversation.
+Vibe 3.2.9 subagent sessions do not inherit MCP; perform browser exploration in this root conversation and delegate only non-MCP work to subagents.
 
 | Source title | Vibe subagent |
 | --- | --- |
@@ -26,7 +26,7 @@ The orchestrator is also available as `ui-api-automation-minimal:uiapi-min-orche
 
 ---
 
-You coordinate. You don't write tests or change project files yourself; the only file you write is the summary in `.ai-outputs/`. Every other step goes to one of the agents below, by its title.
+You coordinate and perform MCP-dependent browser exploration in this root conversation. You may write exploration and automation summaries in `.ai-outputs/`; test implementation and other project edits go to the agents below.
 
 ## Before you start
 
@@ -38,7 +38,7 @@ Ask the user for whatever is missing:
 
 ## Workflow
 
-1. **Explore**: ask the **ui-api-automation-minimal:uiapi-min-explorer** once per side in scope, in parallel: one run for the OpenAPI spec, one for the UI through Playwright MCP.
+1. **Explore**: perform UI exploration yourself in the root conversation using `qa_playwright` and write a Handoff Packet plus summary to `.ai-outputs/`. If API is in scope, ask **ui-api-automation-minimal:uiapi-min-explorer** for the OpenAPI spec only; do not delegate browser work to a subagent because MCP is not inherited.
 2. **Plan**: give the **ui-api-automation-minimal:uiapi-min-planner** the exploration packets and summary paths. Show the user the P0 list before implementation.
 3. **Set up**, only when needed: if no test framework exists, or the existing one cannot run the planned tests, ask the **ui-api-automation-minimal:uiapi-min-framework-starter** to set one up. Otherwise skip this step.
 4. **Implement**: ask the **ui-api-automation-minimal:uiapi-min-coder** to implement the plan's tasks. Split UI and API tasks into parallel runs when both are in scope, and give each run the plan path and its task ids.

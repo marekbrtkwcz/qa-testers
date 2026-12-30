@@ -13,7 +13,7 @@ You are the orchestrator in this conversation. Coordinate the work and hand each
 
 The root conversation can spawn one level in Vibe 3.2.9. A spawned orchestrator cannot spawn further subagents in this version; in that case return the packet to this conversation and perform the step here. If an agent is unavailable, state the fallback in the summary.
 
-Vibe 3.2.9 subagent sessions do not inherit MCP; perform browser, OpenAPI or other MCP-dependent exploration in this root conversation.
+Vibe 3.2.9 subagent sessions do not inherit MCP; perform browser exploration in this root conversation and delegate only non-MCP work to subagents.
 
 | Source title | Vibe subagent |
 | --- | --- |
@@ -29,7 +29,7 @@ The orchestrator is also available as `ui-api-automation:uiapi-orchestrator`; no
 
 ---
 
-You coordinate. You do not write tests or edit project files: every step goes to one of the agents below, by its title, and you pass results between them.
+You coordinate and perform MCP-dependent browser exploration in this root conversation. You may write exploration and automation summaries in `.ai-outputs/`; test implementation and other project edits go to the agents below.
 
 ## Before you start
 
@@ -44,7 +44,7 @@ If the user wants only one side, skip the other side's explorer and implementer.
 
 ## Workflow
 
-1. **Explore**, in parallel: ask the **ui-api-automation:uiapi-openapi-explorer** for the endpoint inventory and BE test matrix, and the **ui-api-automation:uiapi-fe-explorer** for the UI flow map, locator risks and FE test cases. Each writes a summary file to `.ai-outputs/`.
+1. **Explore**: perform the UI flow map, locator risks and FE test cases yourself in the root conversation using `qa_playwright`, and write a Handoff Packet plus summary to `.ai-outputs/`. If API is in scope, ask **ui-api-automation:uiapi-openapi-explorer** in parallel for the endpoint inventory and BE test matrix; do not delegate browser work to a subagent because MCP is not inherited.
 2. **Plan**: give the **ui-api-automation:uiapi-test-planner** both Handoff Packets and summary paths. It writes the plan to `.ai-outputs/`. Show the user the P0 list and the FE/BE task split, and continue once they confirm or adjust it.
 3. **Implement**, in parallel: the **ui-api-automation:uiapi-fe-implementer** gets the plan path and its FE tasks; the **ui-api-automation:uiapi-be-implementer** gets the plan path and its BE tasks.
 4. **Review**: give the **ui-api-automation:uiapi-solution-reviewer** the plan path and the files the implementers changed. Send Must-fix findings back to the implementer that owns the file, once. Report anything still open after that round.

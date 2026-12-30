@@ -14,7 +14,7 @@ Pick this pack for a first batch of tests or a project without a test framework.
 | `Test Framework Starter Agent (Minimal)` | Sets up Playwright only when no usable framework exists              |
 | `Test Coder Agent (Minimal)`             | Implements the assigned UI or API tasks and runs them                |
 
-1. **Explore**: one explorer run per side in scope, in parallel. Summaries go to `.ai-outputs/`.
+1. **Explore**: the root performs UI exploration through `qa_playwright`; the minimal explorer handles the OpenAPI spec when API is in scope. Summaries and Handoff Packets go to `.ai-outputs/`.
 2. **Plan**: the plan goes to `.ai-outputs/`; the orchestrator shows you the P0 list before any code is written.
 3. **Set up** (only if needed).
 4. **Implement**: UI and API tasks in parallel runs. The coder makes at most three fix attempts per test and marks application bugs `test.fixme('BUG: …')` instead of weakening assertions.
@@ -28,7 +28,7 @@ See the plugin README: pick **QA Orchestrator (Minimal)** in Copilot's agent dro
 
 ## Prerequisites
 
-- For UI exploration, the **Playwright MCP server**. The plugin configures it in Claude Code and Codex; in Copilot, configure it in VS Code. See [microsoft/playwright-mcp](https://github.com/microsoft/playwright-mcp).
+- For UI exploration, the shared project **Playwright MCP server** (`qa_playwright`) in `.vibe/config.toml`, used by the root conversation. See [microsoft/playwright-mcp](https://github.com/microsoft/playwright-mcp).
 - For API exploration, an OpenAPI spec (file or URL).
 
 ## Output contract

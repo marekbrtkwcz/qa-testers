@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "print-tool-info",
   "version": "0.1.0",
-  "description": "Shows the tool name, arguments, time and working directory before each tool call. Useful for learning how hooks work and for debugging what an agent does.",
+  "description": "Shows the tool name, redacted arguments, time and working directory before each tool call when explicitly enabled. Useful for learning how hooks work and for debugging what an agent does.",
   "author": {
     "name": "jaktestowac.pl",
     "url": "https://jaktestowac.pl"
@@ -18,7 +18,8 @@
   ],
   "extensions": {
     "ai.mistral.vibe": {
-      "schemaVersion": 1
+      "schemaVersion": 1,
+      "defaultEnabled": false
     }
   }
 }

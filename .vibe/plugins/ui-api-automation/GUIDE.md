@@ -17,7 +17,7 @@ Pick this pack when you want the full loop with a review and a verification stag
 | `Solution Reviewer`            | Read-only review with Must-fix / Should-fix / Consider findings              |
 | `Test Runner & Verifier`       | Runs the suites and classifies each failure; never edits                     |
 
-1. **Explore** (FE and BE in parallel). Each explorer writes a summary to `.ai-outputs/`.
+1. **Explore**: the root performs FE exploration through `qa_playwright`; the OpenAPI explorer handles BE in parallel when in scope. The root and the OpenAPI explorer write summaries to `.ai-outputs/`.
 2. **Plan.** The plan is written to `.ai-outputs/`, and the orchestrator shows you the P0 list and task split before any code is written.
 3. **Implement** (FE and BE in parallel). Each implementer runs its own tests, with at most three fix attempts per test.
 4. **Review.** Must-fix findings go back to the implementer once.
@@ -32,7 +32,7 @@ See the plugin README: pick **QA Orchestrator** in Copilot's agent dropdown, run
 
 ## Prerequisites
 
-- The **Playwright MCP server** for UI exploration. The plugin configures it in Claude Code and Codex; in Copilot the FE Explorer declares it itself. See [microsoft/playwright-mcp](https://github.com/microsoft/playwright-mcp).
+- The shared project **Playwright MCP server** (`qa_playwright`) in `.vibe/config.toml`, used by the root conversation for UI exploration. See [microsoft/playwright-mcp](https://github.com/microsoft/playwright-mcp).
 - A running app in a test environment, and an OpenAPI spec (file or URL) for the backend.
 
 ## Output contract

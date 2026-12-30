@@ -8,13 +8,17 @@ Native Mistral VibeCLI project plugins for QA, test automation, and quality engi
 2. Run `/reload-plugins`.
 3. Inspect `/plugins`, `/skills`, `/mcp`, and `/hooks`.
 
-All required plugin files are in `.vibe/plugins/`; no separate host output is needed.
+Plugin files are in `.vibe/plugins/`; shared MCP configuration is in `.vibe/config.toml`. Both are hand-maintained sources for this Vibe-only project; no separate host output is needed.
 
 ## Included
 
 - 13 native Vibe plugins.
 - 98 skill entry points, 45 native subagents, and 15 knowledge entries.
-- Playwright, k6, and Chrome DevTools MCP configurations where relevant.
+- Shared Playwright, k6, and Chrome DevTools MCP configuration in `.vibe/config.toml`.
+
+## Validation
+
+Run `node scripts/validate.mjs`. It checks project structure, references, shared MCP configuration and hook smoke tests; it does not replace `/reload-plugins` or live MCP tests.
 
 ## Vibe 3.2.9 notes
 
