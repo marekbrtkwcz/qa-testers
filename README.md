@@ -113,7 +113,7 @@ K6_WEB_DASHBOARD=true k6 run tests/perf/templates/load.js
 # Opens http://localhost:5665 — live VUs, RPS, p95/p99, error rate
 ```
 
-Ready-made k6 script templates live in [`tests/perf/templates/`](tests/perf/templates/) (load, stress, spike, soak, CI check).
+Ready-made k6 script templates in **TypeScript** live in [`tests/perf/templates/`](tests/perf/templates/) (load, stress, spike, soak, CI check). k6 v0.57+ runs `.ts` natively via esbuild — no build step. Type-check in CI with `npx tsc --noEmit` after `npm install --save-dev @types/k6`.
 
 ## Contributing
 

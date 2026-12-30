@@ -1,29 +1,43 @@
-# k6 performance test templates
+# k6 performance test templates (TypeScript)
 
-Ready-to-use starting points for each test shape. Copy the one you need into your
-project's `tests/perf/` directory, set `BASE_URL`, and adjust the stages and
-thresholds to your SLO.
+Ready-to-use starting points for each test shape, written in **TypeScript**.
+k6 v0.57+ runs `.ts` files natively via esbuild — no build step needed.
 
 | Template | Shape | Use when |
 | --- | --- | --- |
-| `load.js` | Ramp up → steady state → ramp down | Is it fast enough under normal peak load? |
-| `stress.js` | Ramp arrival rate until failure | Where does it break? |
-| `spike.js` | Baseline → sudden surge → recovery | Does it survive and recover from a campaign? |
-| `soak.js` | Constant VUs for 4h+ | Does it degrade over hours (leak)? |
-| `ci-check.js` | Short run, generous thresholds | CI regression gate on every PR |
+| `load.ts` | Ramp up → steady state → ramp down | Is it fast enough under normal peak load? |
+| `stress.ts` | Ramp arrival rate until failure | Where does it break? |
+| `spike.ts` | Baseline → sudden surge → recovery | Does it survive and recover from a campaign? |
+| `soak.ts` | Constant VUs for 4h+ | Does it degrade over hours (leak)? |
+| `ci-check.ts` | Short run, generous thresholds | CI regression gate on every PR |
+
+## TypeScript setup
+
+k6 transpiles `.ts` on the fly — just run:
+
+```bash
+k6 run --env BASE_URL=http://localhost:3000 tests/perf/templates/load.ts
+```
+
+For IDE IntelliSense and type checking, install the k6 type definitions once:
+
+```bash
+npm install --save-dev @types/k6 typescript
+npx tsc --noEmit   # type-check without emitting (tsconfig.json has noEmit: true)
+```
 
 ## Running
 
 ```bash
 # Local against a running app
-k6 run --env BASE_URL=http://localhost:3000 tests/perf/templates/load.js
+k6 run --env BASE_URL=http://localhost:3000 tests/perf/templates/load.ts
 
 # With the built-in web dashboard (k6 v0.50+)
-K6_WEB_DASHBOARD=true k6 run --env BASE_URL=https://staging.example.com tests/perf/templates/load.js
+K6_WEB_DASHBOARD=true k6 run --env BASE_URL=https://staging.example.com tests/perf/templates/load.ts
 # Opens http://localhost:5665 — live graphs, no external service needed
 
 # Export summary for CI artifacts
-k6 run --summary-export=summary.json tests/perf/templates/ci-check.js
+k6 run --summary-export=summary.json tests/perf/templates/ci-check.ts
 
 # Via the qa_k6 MCP server (in Vibe): ask the performance-engineer subagent
 ```

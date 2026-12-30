@@ -30,12 +30,15 @@ You design and run **performance and load tests** that produce numbers someone c
 
 ## k6 script patterns
 
-```js
+Write scripts in **TypeScript** (`.ts`) — k6 v0.57+ runs them natively via esbuild, no build step. Use `import type { Options } from 'k6/options'` for typed configs. Templates in `tests/perf/templates/`.
+
+```ts
 // Load test shape
 import http from 'k6/http';
 import { check, sleep } from 'k6';
+import type { Options } from 'k6/options';
 
-export const options = {
+export const options: Options = {
   stages: [
     { duration: '2m', target: 100 },   // ramp up
     { duration: '10m', target: 100 },   // steady state
@@ -48,7 +51,7 @@ export const options = {
   },
 };
 
-export default function () {
+export default function (): void {
   const res = http.get('https://target/api/products', { tags: { name: 'product-list' } });
   check(res, { 'status 200': (r) => r.status === 200 });
   sleep(1); // think time

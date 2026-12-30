@@ -1,10 +1,11 @@
 // CI regression check template: short, modest load, generous thresholds.
 // Catches a 10x regression, not capacity. Run in CI on every PR.
-// Usage: k6 run --env BASE_URL=$STAGING_URL tests/perf/templates/ci-check.js --summary-export=summary.json
+// Usage: k6 run --env BASE_URL=$STAGING_URL tests/perf/templates/ci-check.ts --summary-export=summary.json
 import http from 'k6/http';
 import { sleep } from 'k6';
+import type { Options } from 'k6/options';
 
-export const options = {
+export const options: Options = {
   vus: 10,
   duration: '1m',
   thresholds: {
@@ -13,8 +14,8 @@ export const options = {
   },
 };
 
-export default function () {
-  const base = __ENV.BASE_URL || 'http://localhost:3000';
+export default function (): void {
+  const base: string = __ENV.BASE_URL || 'http://localhost:3000';
   http.get(`${base}/api/health`, { tags: { name: 'health' } });
   sleep(1);
 }

@@ -136,6 +136,25 @@ Use `./resources/perf-report-template.md`. It requires:
 
 Add a lightweight CI check when there is something worth protecting: a short run at modest load, thresholds set generously enough not to be flaky, and a comparison against the last release. Recipes in `./resources/k6-recipes.md`. Its job is catching an order-of-magnitude regression, not measuring capacity.
 
+## TypeScript
+
+k6 v0.57+ runs `.ts` files natively via esbuild — no build step, no separate compilation. Write your scripts in TypeScript and run them directly:
+
+```bash
+k6 run tests/perf/load.ts
+```
+
+For IDE IntelliSense and CI type checking, install the type definitions once per project:
+
+```bash
+npm install --save-dev @types/k6 typescript
+npx tsc --noEmit   # type-check only; k6 handles transpilation at runtime
+```
+
+A recommended `tsconfig.json` for k6 projects (with `"noEmit": true`, `"module": "CommonJS"`, `"target": "ES2019"`, `"types": ["k6"]`) lives in `tests/perf/tsconfig.json`. Ready-made TypeScript templates for each test shape are in `tests/perf/templates/`.
+
+Type your k6 imports: `import type { Options } from 'k6/options'`, annotate scenario configs and custom metrics. This catches config errors before the run starts.
+
 ## Output and dashboards
 
 k6 ships a **built-in web dashboard** — no external service needed:

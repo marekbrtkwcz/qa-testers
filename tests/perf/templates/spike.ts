@@ -1,9 +1,10 @@
 // Spike test template: sudden surge then recovery.
 // The recovery window (final baseline) is the important part — many systems never recover.
-// Usage: k6 run --env BASE_URL=https://staging.example.com tests/perf/templates/spike.js
+// Usage: k6 run --env BASE_URL=https://staging.example.com tests/perf/templates/spike.ts
 import http from 'k6/http';
+import type { Options } from 'k6/options';
 
-export const options = {
+export const options: Options = {
   scenarios: {
     spike: {
       executor: 'ramping-arrival-rate',
@@ -26,7 +27,7 @@ export const options = {
   },
 };
 
-export default function () {
-  const base = __ENV.BASE_URL || 'http://localhost:3000';
+export default function (): void {
+  const base: string = __ENV.BASE_URL || 'http://localhost:3000';
   http.get(`${base}/api/health`, { tags: { name: 'health' } });
 }

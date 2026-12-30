@@ -1,10 +1,11 @@
 // Soak test template: steady load for hours to detect drift (leaks, unbounded growth).
 // Watch for response time or memory climbing over time — invisible in a 20-min run.
-// Usage: k6 run --env BASE_URL=https://staging.example.com tests/perf/templates/soak.js
+// Usage: k6 run --env BASE_URL=https://staging.example.com tests/perf/templates/soak.ts
 import http from 'k6/http';
 import { sleep } from 'k6';
+import type { Options } from 'k6/options';
 
-export const options = {
+export const options: Options = {
   scenarios: {
     soak: {
       executor: 'constant-vus',
@@ -18,8 +19,8 @@ export const options = {
   },
 };
 
-export default function () {
-  const base = __ENV.BASE_URL || 'http://localhost:3000';
+export default function (): void {
+  const base: string = __ENV.BASE_URL || 'http://localhost:3000';
   http.get(`${base}/api/health`, { tags: { name: 'health' } });
   sleep(1);
 }
