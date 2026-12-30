@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Biome as the recommended default linter+formatter for new TS/JS projects: `static-code-analysis-typescript` skill gained a full "Alternative: Biome" section (comparison table, quick setup, migration commands, lint-staged config), and `resources/example-configs.md` now leads with a `biome.json` baseline. Biome replaces ESLint+Prettier with one Rust binary — 10–100x faster, one config file, native TS support, built-in import sorting.
+- Biome as the only linter/formatter for TS/JS projects: `static-code-analysis-typescript` skill rewritten to Biome-only — `biome.json` (linter + formatter + organizeImports in one file), `package.json` scripts (`check`/`check:ci`/`lint`/`format`/`tsc:check`), Husky + lint-staged wiring, VS Code settings, CI quality gate. `resources/example-configs.md` now Biome-only with a migration section (`biome migrate eslint/prettier`); `resources/import-sorting.md` removed (Biome's built-in `organizeImports` replaces all import-sort plugins); `resources/troubleshooting.md` rewritten for Biome. ESLint/Prettier remain only as migration references.
 - k6 hardening across the project:
   - `qa_k6` MCP server now starts with `--preload` (`.vibe/config.toml`) so the k6 documentation bundles are available from the first query.
   - `scripts/validate.mjs` gained a live `k6 x mcp` smoke test: it sends a JSON-RPC `initialize` handshake and verifies the server responds (skipped when k6 is not on `PATH`, same as the version check).

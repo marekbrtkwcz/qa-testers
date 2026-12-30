@@ -1,18 +1,18 @@
-# Example Configs - Static Code Analysis for TypeScript
+# Example Configs — Static Code Analysis with Biome
 
-Practical baseline snippets for Node.js + TypeScript repositories (Playwright-flavored where noted).
+Baseline snippets for Node.js + TypeScript repositories using Biome as the single linter/formatter/import-sorter.
 
-> Version note: install the latest stable versions of all tools (`npm install -D <package>`), and pin them via `package-lock.json`. Any version numbers shown here are illustrative, not recommendations.
+> Install latest stable versions (`npm install -D <package>`) and pin via `package-lock.json`.
 
-## Example `biome.json` (recommended default for new projects)
+## `biome.json`
 
-Single-tool replacement for ESLint + Prettier + import sorting. One binary, one config file.
+One config file replaces ESLint config + Prettier config + import-sort plugin.
 
 ```jsonc
 {
   "$schema": "https://biomejs.dev/schemas/2.0.0/schema.json",
   "files": {
-    "includes": ["**", "!package-lock.json", "!playwright-report/**", "!test-results/**", "!dist/**"]
+    "includes": ["**", "!package-lock.json", "!playwright-report/**", "!test-results/**", "!dist/**", "!coverage/**"]
   },
   "formatter": {
     "enabled": true,
@@ -25,7 +25,8 @@ Single-tool replacement for ESLint + Prettier + import sorting. One binary, one 
     "rules": {
       "recommended": true,
       "suspicious": { "noExplicitAny": "warn" },
-      "style": { "useConst": "error" }
+      "style": { "useConst": "error" },
+      "correctness": { "noUnusedVariables": "error" }
     }
   },
   "javascript": {
@@ -35,219 +36,56 @@ Single-tool replacement for ESLint + Prettier + import sorting. One binary, one 
       "trailingCommas": "all"
     }
   },
+  "json": { "formatter": { "enabled": true } },
   "organizeImports": { "enabled": true },
   "assist": { "enabled": true, "actions": { "source": { "organizeImports": "on" } } }
 }
 ```
 
+## `package.json` quality section
+
 ```json
-// package.json scripts for Biome
 {
   "scripts": {
-    "check": "biome check --write .",
-    "check:ci": "biome check .",
+    "check": "biome check --write . && npm run tsc:check",
+    "check:ci": "biome check . && npm run tsc:check",
     "lint": "biome lint .",
     "format": "biome format --write .",
     "format:check": "biome format .",
     "tsc:check": "tsc --noEmit",
     "lint-staged": "lint-staged"
   },
+  "engines": { "node": ">=20" },
   "lint-staged": {
     "*.{ts,tsx,js,jsx,mjs,cjs,json}": ["biome check --write --no-errors-on-unmatched"]
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.0.0",
+    "typescript": "^5.0.0",
+    "husky": "^9.0.0",
+    "lint-staged": "^15.0.0"
   }
 }
 ```
 
-## Example `eslint.config.mjs`
+| Script | Purpose | Mutates? | CI? |
+| --- | --- | --- | --- |
+| `check` | Local: biome fix + tsc | Yes | No |
+| `check:ci` | CI: biome check + tsc | No | Yes |
+| `lint` | biome lint only | No | Yes |
+| `format` | biome format --write | Yes | No |
+| `format:check` | biome format check | No | Yes |
+| `tsc:check` | tsc --noEmit | No | Yes |
 
-This example shows:
-
-- ESLint flat config
-- `typescript-eslint`
-- Playwright lint rules
-- Prettier integration inside ESLint for TypeScript
-- Import sorting via `eslint-plugin-simple-import-sort`
-- Ignored generated folders
-
-```js
-import pluginJs from '@eslint/js';
-import eslintPluginPlaywright from 'eslint-plugin-playwright';
-import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended';
-import simpleImportSort from 'eslint-plugin-simple-import-sort';
-import globals from 'globals';
-import tseslint from 'typescript-eslint';
-
-export default [
-  { ignores: ['package-lock.json', 'playwright-report/**', 'test-results/**'] },
-  { files: ['**/*.ts'] },
-  {
-    languageOptions: {
-      globals: globals.node,
-      parserOptions: {
-        warnOnUnsupportedTypeScriptVersion: false,
-      },
-    },
-  },
-  pluginJs.configs.recommended,
-  ...tseslint.configs.recommended,
-  {
-    plugins: {
-      'simple-import-sort': simpleImportSort,
-    },
-    rules: {
-      'no-console': 'error',
-      'simple-import-sort/imports': 'error',
-      'simple-import-sort/exports': 'error',
-    },
-  },
-  {
-    rules: {
-      '@typescript-eslint/explicit-function-return-type': 'error',
-    },
-  },
-  eslintPluginPlaywright.configs['flat/recommended'],
-  {
-    rules: {
-      'playwright/no-nested-step': 'off',
-    },
-    settings: {
-      playwright: {
-        globalAliases: {
-          test: ['setup', 'health'],
-        },
-      },
-    },
-  },
-  eslintPluginPrettierRecommended,
-];
-```
-
-**Key design decisions:**
-
-- `simple-import-sort/imports` and `simple-import-sort/exports` enforce consistent import order as an ESLint rule, not a Prettier plugin
-- `eslintPluginPrettierRecommended` must be last - it disables formatting rules that conflict with Prettier and adds the Prettier rule
-- The `files: ['**/*.ts']` block scopes TypeScript rules to `.ts` files only
-- Playwright `globalAliases` tells the Playwright plugin that `setup` and `health` are valid test functions
-
-**Model A instead (the default for new repos):** replace the `eslint-plugin-prettier/recommended` import and the last array entry with `eslint-config-prettier` (`import eslintConfigPrettier from 'eslint-config-prettier';` ... `eslintConfigPrettier,`), drop `eslint-plugin-prettier` from the install, and let `prettier --check .` cover every file type.
-
-**Catch missing `await` (type-aware):** in a Playwright suite a missing `await` lets an assertion run after the test has already passed. `@typescript-eslint/no-floating-promises` needs type information, so it gets its own block:
-
-```js
-  {
-    files: ['**/*.ts'],
-    languageOptions: {
-      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
-    },
-    rules: { '@typescript-eslint/no-floating-promises': 'error' },
-  },
-```
-
-`eslint-plugin-playwright`'s recommended config also flags un-awaited Playwright calls (`playwright/missing-playwright-await`), but only for Playwright APIs; the TypeScript rule covers your own async helpers too.
-
-**Adapting for non-Playwright repos:**
-
-Remove the Playwright-specific blocks:
-
-```js
-// Remove these two blocks:
-eslintPluginPlaywright.configs['flat/recommended'],
-{
- rules: { 'playwright/no-nested-step': 'off' },
- settings: { playwright: { ... } },
-},
-```
-
-And remove `eslint-plugin-playwright` from `devDependencies`.
-
-## Example `package.json` quality section
-
-This example mirrors the recommended architecture:
-
-- Full-project lint and format
-- Non-mutating CI checks
-- Staged-file formatting/linting
-- Explicit Node engine
-
-```json
-{
-  "scripts": {
-    "check": "npm run format && npm run lint && npm run tsc:check",
-    "check:ci": "npm run format:check && npm run lint && npm run tsc:check",
-    "format": "npx prettier --write .",
-    "format:check": "npm run format:check:non-ts",
-    "format:check:non-ts": "npx prettier . --check \"!**.ts\"",
-    "lint": "npx eslint . --max-warnings=0",
-    "lint-staged": "npx lint-staged",
-    "tsc:check": "npx tsc --noEmit --pretty --strict"
-  },
-  "engines": {
-    "node": ">=20"
-  },
-  "lint-staged": {
-    "*.ts": ["npx prettier --write", "npx eslint --fix --max-warnings=0"],
-    "*.{json,md,mjs,yml,yaml}": "npx prettier --write"
-  }
-}
-```
-
-Set `engines.node` to the Node versions your team and CI actually support - check each tool's documented minimum.
-
-Install dev dependencies at their latest stable versions:
-
-```bash
-npm install -D eslint @eslint/js typescript-eslint typescript globals \
-  prettier eslint-config-prettier eslint-plugin-prettier \
-  eslint-plugin-simple-import-sort eslint-plugin-playwright \
-  husky lint-staged
-```
-
-**Script naming conventions:**
-
-| Script         | Purpose                                 | Mutates files?  | Use in CI? |
-| -------------- | --------------------------------------- | --------------- | ---------- |
-| `check`        | Local aggregate: format + lint + tsc    | Yes (`--write`) | No         |
-| `check:ci`     | CI aggregate: format:check + lint + tsc | No              | Yes        |
-| `format`       | Apply Prettier formatting               | Yes             | No         |
-| `format:check` | Validate formatting                     | No              | Yes        |
-| `lint`         | Run ESLint (includes import sort)       | No              | Yes        |
-| `lint-staged`  | Staged-file checks                      | Yes (fix mode)  | No         |
-| `tsc:check`    | TypeScript type checking                | No              | Yes        |
-
-## Example Husky hook (`.husky/pre-commit`)
+## `.husky/pre-commit`
 
 ```sh
-npm run lint-staged
-npm run tsc:check
+npx lint-staged
 ```
 
-## Example `.prettierignore`
+For larger repos, add `npm run tsc:check` to `.husky/pre-push` instead.
 
-Use ignore patterns for generated and heavy output folders.
-
-```txt
-package-lock.json
-playwright-report
-test-results
-tmp
-```
-
-## Example `.prettierrc.json`
-
-```json
-{
-  "singleQuote": true,
-  "endOfLine": "auto",
-  "tabWidth": 2,
-  "semi": true
-}
-```
-
-**Important:** Import sorting is NOT configured in Prettier.
-Use `eslint-plugin-simple-import-sort` in ESLint instead.
-See `./import-sorting.md` for rationale and migration steps.
-
-## Example `tsconfig.json`
+## `tsconfig.json`
 
 ```json
 {
@@ -256,152 +94,96 @@ See `./import-sorting.md` for rationale and migration steps.
     "module": "ESNext",
     "moduleResolution": "bundler",
     "strict": true,
-    "sourceMap": true,
     "noEmit": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
     "baseUrl": "."
   }
 }
 ```
 
-**Key design decisions:**
+- `module: "ESNext"` + `moduleResolution: "bundler"` — correct for ESM projects processed by a bundler/test runner (Playwright uses esbuild internally).
+- `noEmit: true` — tsc is type-check only; Biome handles any transpilation needs.
 
-- `module: "ESNext"` - aligns with ESM syntax used throughout TypeScript source files (`import`/`export`). Avoids the inconsistency of targeting modern JS with `target: "ESNext"` while using a legacy module system.
-- `moduleResolution: "bundler"` - required when `module` is `"ESNext"`. Without it, TypeScript falls back to `"classic"` resolution which does not understand `node_modules`. The `"bundler"` strategy is the correct choice when TypeScript does not emit code (e.g. `noEmit: true`) and files are processed by a bundler or test runner (Playwright uses ESBuild internally).
-- `noEmit: true` - TypeScript is used only for type checking, not code generation.
-- Path aliases (`paths`) are optional - only add them when justified by project structure. If used, ensure they are also supported by the test runner.
-
-**Why not `"module": "CommonJS"`?**
-
-Using `"module": "CommonJS"` with `"target": "ESNext"` is a legacy pattern. It causes TS to default to `moduleResolution: "node"` (Node.js CJS algorithm), which works but is semantically incorrect for projects that:
-
-- Use ESM `import`/`export` syntax exclusively
-- Never emit code (so the module format is irrelevant for output)
-- Are processed by modern tooling (ESBuild, Vite, Playwright)
-
-If migrating from `CommonJS` to `ESNext`, the only required change is adding `"moduleResolution": "bundler"` alongside the module change.
-
-## Example VS Code settings (`.vscode/settings.json`)
+## `.vscode/settings.json`
 
 ```json
 {
   "editor.formatOnSave": true,
-  "editor.defaultFormatter": "esbenp.prettier-vscode",
-  "typescript.preferences.importModuleSpecifier": "non-relative",
-  "[typescript]": {
-    "editor.defaultFormatter": "esbenp.prettier-vscode"
-  }
+  "editor.defaultFormatter": "biomejs.biome",
+  "editor.codeActionsOnSave": {
+    "source.organizeImports.biome": "explicit",
+    "source.fixAll.biome": "explicit"
+  },
+  "typescript.preferences.importModuleSpecifier": "non-relative"
 }
 ```
 
-**Important:** Do NOT add `"source.organizeImports": "explicit"` to `codeActionsOnSave`.
-VS Code's built-in organize imports conflicts with ESLint-based import sorting (`eslint-plugin-simple-import-sort`), causing competing re-orderings on save. Let ESLint handle import order via `lint-staged` on commit and the VS Code ESLint extension in real time.
+Do NOT add `source.organizeImports` (the built-in TS one) — it conflicts with Biome's organizeImports.
 
-## Example VS Code extensions (`.vscode/extensions.json`)
-
-Recommended extensions for this style of repo:
+## `.vscode/extensions.json`
 
 ```json
 {
   "recommendations": [
+    "biomejs.biome",
     "ms-playwright.playwright",
-    "esbenp.prettier-vscode",
-    "dbaeumer.vscode-eslint",
     "streetsidesoftware.code-spell-checker"
   ]
 }
 ```
 
-## Example CI workflow - integrated into existing pipeline (PREFERRED)
-
-When the repository already has a CI workflow (e.g. for Playwright tests), add a `quality` job to that workflow and make the test job depend on it:
+## CI workflow — integrated (preferred)
 
 ```yaml
 jobs:
   quality:
-    name: Lint, Format & Type Check
+    name: Biome + Type Check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
-          # match the version range declared in package.json engines.node
-          node-version-file: 'package.json'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Check formatting (non-TS)
-        run: npm run format:check
-
-      - name: Lint
-        run: npm run lint
-
-      - name: Type check
-        run: npm run tsc:check
+          node-version-file: package.json
+          cache: npm
+      - run: npm ci
+      - run: npm run check:ci
 
   test:
     needs: quality
-    # ... existing test job configuration ...
+    # ... existing test job ...
 ```
 
-**Key integration points:**
-
-- The `quality` job is added as a **separate job** within the same workflow
-- The existing test job gets `needs: quality` - tests only run after quality checks pass
-- Shared workflow triggers (`on:`) and `concurrency` settings apply to both jobs
-- No need for duplicate `permissions`, `on`, or `concurrency` blocks
-
-## Example CI workflow - standalone (FALLBACK)
-
-Use this only when the repository has **no existing CI workflow** to integrate into:
+## CI workflow — standalone (fallback only)
 
 ```yaml
 name: Quality Gate
-
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
-
+  push: { branches: [main] }
+  pull_request: { branches: [main] }
 permissions:
   contents: read
-
 jobs:
   quality:
-    name: Lint, Format & Type Check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
-          # match the version range declared in package.json engines.node
-          node-version-file: 'package.json'
+          node-version-file: package.json
           cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Check formatting (non-TS)
-        run: npm run format:check
-
-      - name: Lint
-        run: npm run lint
-
-      - name: Type check
-        run: npm run tsc:check
+      - run: npm ci
+      - run: npm run check:ci
 ```
 
-**CI design principles:**
+## Migrating from ESLint + Prettier
 
-- Every command is non-mutating - no `--write` or `--fix`
-- `npm ci` ensures reproducible installs
-- Steps are separate for clear failure diagnosis
-- Node version matches `engines.node` from `package.json`
-- `permissions: contents: read` follows least-privilege principle
-- **Prefer integrating into an existing pipeline** - only use a standalone workflow as a fallback
+```bash
+npx @biomejs/biome migrate eslint    # reads eslint.config.* → biome.json
+npx @biomejs/biome migrate prettier  # reads .prettierrc* → biome.json formatter
+npm uninstall eslint prettier eslint-config-prettier eslint-plugin-prettier \
+  eslint-plugin-simple-import-sort @trivago/prettier-plugin-sort-imports \
+  @ianvs/prettier-plugin-sort-imports @eslint/js typescript-eslint globals 2>/dev/null
+npx biome check --write .   # normalize whole repo once
+```
