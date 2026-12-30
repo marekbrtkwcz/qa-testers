@@ -8,10 +8,13 @@ import assert from 'node:assert/strict';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pluginRoot = path.join(root, '.vibe', 'plugins');
 const errors = [];
-const counts = { plugins: 0, skills: 0, agents: 0, resourceRefs: 0, hooks: 0, hookSmokeTests: 0, guides: 0, guideRefs: 0 };
+const counts = { plugins: 0, skills: 0, agents: 0, rules: 0, resourceRefs: 0, hooks: 0, hookSmokeTests: 0, guides: 0, guideRefs: 0 };
 const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
 // Minimum k6 version required for `k6 x mcp` (qa_k6 in .vibe/config.toml)
 const K6_MIN_VERSION = [0, 50, 0];
+// The Vibe host rejects plugin agent documents whose description exceeds 300 chars at load time.
+// The validator must enforce the same limit, otherwise it passes while the host refuses to load the agent.
+const AGENT_DESCRIPTION_MAX = 300;
 
 function fail(message) {
   errors.push(message);
@@ -194,6 +197,82 @@ function checkAlwaysOnInvariantParity(skillsByName) {
   }
 }
 
+function checkRules() {
+  const files = walk(pluginRoot, (file) => file.includes(`${path.sep}rules${path.sep}`) && file.endsWith('.md'));
+  for (const file of files) {
+    const fields = frontmatter(file);
+    if (fields.description === undefined || !fields.description.trim()) {
+      fail(`${file}: rules file needs a non-empty frontmatter description`);
+    }
+    counts.rules += 1;
+  }
+  return files;
+}
+
+// The index table shows only the first sentence of each frontmatter description.
+function firstSentence(text) {
+  const match = text.match(/^(.*?[.!?])(\s+(?=[A-Z"“”'])|$)/s);
+  return match ? match[1] : text;
+}
+
+function buildSkillsIndex(skillsByName) {
+  const rows = [...skillsByName.values()].map(({ file, fields }) => ({
+    plugin: path.relative(pluginRoot, file).split(path.sep)[0],
+    name: fields.name,
+    type: fields['disable-model-invocation'] === 'true' ? 'command' : 'skill',
+    description: firstSentence(fields.description),
+  }));
+  rows.sort((a, b) => (a.plugin === b.plugin
+    ? (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)
+    : (a.plugin < b.plugin ? -1 : 1)));
+  const commands = rows.filter((row) => row.type === 'command').length;
+  const pluginsWithSkills = new Set(rows.map((row) => row.plugin)).size;
+  const lines = [
+    '# Skills Index',
+    '',
+    `All ${rows.length} skills shipped in this project, one row per \`SKILL.md\` under \`.vibe/plugins/\`,`,
+    'generated from the skill frontmatter and sorted by plugin, then skill name.',
+    '',
+    '## Command vs. skill convention',
+    '',
+    'Every skill here is `user-invocable: true`, so the user can start any of them with `/name`.',
+    'The **Type** column comes from `disable-model-invocation` in the frontmatter:',
+    '',
+    '- **command** — `disable-model-invocation: true`. The model never starts it on its own;',
+    '  the user invokes it explicitly. By convention it has an imperative name (e.g. `fix-tests`)',
+    '  and delegates to its gerund counterpart.',
+    '- **skill** — `disable-model-invocation: false`. Model-invocable know-how the agent picks up',
+    '  on its own based on the description. By convention it has a gerund name (e.g.',
+    '  `fixing-tests`) and holds the shared `resources/` and the actual instructions.',
+    '',
+    'The **Description** column is the first sentence of the frontmatter `description`.',
+    '',
+    `Counts: ${commands} commands, ${rows.length - commands} skills, ${pluginsWithSkills} plugins with skills.`,
+    '',
+    '| Plugin | Skill | Type | Description |',
+    '| --- | --- | --- | --- |',
+    ...rows.map((row) => `| ${row.plugin} | ${row.name} | ${row.type} | ${row.description} |`),
+  ];
+  return `${lines.join('\n')}\n`;
+}
+
+function checkSkillsIndex(skillsByName) {
+  const indexPath = path.join(root, 'docs', 'skills-index.md');
+  const expected = buildSkillsIndex(skillsByName);
+  if (process.argv.includes('--write-index')) {
+    fs.writeFileSync(indexPath, expected);
+    console.log(`skills index regenerated: ${indexPath}`);
+    return;
+  }
+  if (!fs.existsSync(indexPath)) {
+    fail(`missing ${indexPath} (regenerate with: node scripts/validate.mjs --write-index)`);
+    return;
+  }
+  if (read(indexPath) !== expected) {
+    fail(`${indexPath} is stale; regenerate with: node scripts/validate.mjs --write-index`);
+  }
+}
+
 function checkAgents() {
   const files = walk(pluginRoot, (file) => file.endsWith('.toml') && file.includes(`${path.sep}agents${path.sep}`));
   const displayNames = new Map();
@@ -201,6 +280,14 @@ function checkAgents() {
     const text = read(file);
     for (const key of ['schema_version', 'agent_type', 'display_name', 'description', 'instructions', 'enabled_tools']) {
       if (!new RegExp(`^${key}\\s*=`, 'm').test(text)) fail(`${file}: missing ${key}`);
+    }
+    const descriptionMatch = text.match(/^description\s*=\s*'''([\s\S]*?)'''/m)
+      || text.match(/^description\s*=\s*"((?:[^"\\]|\\.)*)"/m);
+    if (descriptionMatch) {
+      const description = descriptionMatch[1].replace(/^\r?\n/, ''); // TOML trims the first newline after '''
+      if (description.length > AGENT_DESCRIPTION_MAX) {
+        fail(`${file}: description is ${description.length} chars, the host rejects more than ${AGENT_DESCRIPTION_MAX} at load time`);
+      }
     }
     const displayName = text.match(/^display_name\s*=\s*"([^"]+)"/m)?.[1];
     if (displayName) {
@@ -684,6 +771,8 @@ try {
   checkK6McpSmokeTest();
   checkGeneratedArtifacts();
   checkResources();
+  checkRules();
+  checkSkillsIndex(skillsByName);
   const hookRegistrations = checkHooks();
   checkHookSmokeTests(skillsByName, hookRegistrations);
 } catch (error) {
@@ -695,4 +784,4 @@ if (errors.length) {
   for (const error of errors) console.error(`- ${error}`);
   process.exit(1);
 }
-console.log(`Validation passed: ${counts.plugins} plugins, ${counts.skills} skills, ${counts.agents} agents, ${counts.resourceRefs} resource refs, ${counts.hooks} hooks, ${counts.hookSmokeTests} hook smoke tests, ${counts.guides} guides, ${counts.guideRefs} guide refs.`);
+console.log(`Validation passed: ${counts.plugins} plugins, ${counts.skills} skills, ${counts.agents} agents, ${counts.rules} rules, ${counts.resourceRefs} resource refs, ${counts.hooks} hooks, ${counts.hookSmokeTests} hook smoke tests, ${counts.guides} guides, ${counts.guideRefs} guide refs.`);

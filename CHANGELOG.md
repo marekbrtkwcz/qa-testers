@@ -7,7 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Plugin agent `description` length: `scripts/validate.mjs` now enforces the host's 300-character limit on agent descriptions, so an over-long description fails validation (and CI) instead of only failing at plugin load time. The `performance-engineer` and `security-auditor` descriptions were shortened to 261 and 247 chars for the same reason.
+- `docs/skills-index.md` was stale: the `static-code-analysis-typescript` row still described the pre-Biome ESLint/Prettier setup. Regenerated with the new `node scripts/validate.mjs --write-index`.
+- `tests/perf/templates/load.ts` imported `https://jslib.k6.io/...`, which `tsc --noEmit` cannot resolve (TS2307). Added `tests/perf/templates/remote-modules.d.ts` declaring `https://jslib.k6.io/*` modules, so the documented CI type-check of the k6 templates actually passes.
+
 ### Added
+
+- `scripts/validate.mjs` gained three checks: agent `description` length (max 300, matching the host), `docs/skills-index.md` freshness (regenerate with `node scripts/validate.mjs --write-index`), and frontmatter validation of `rules/*.md` files. The summary line now also reports the rule count.
 
 - `docs/latest-versions.md`: reference table of the newest stable versions of key JS/TS tools as of 2026-12-30 (Node.js 26.15.1, TypeScript 7.1.2, Biome 2.6.12, Playwright 1.65.2 / MCP 0.0.88, Vitest 5.1.2, k6 2.4.0, chrome-devtools-mcp 1.17.0, React 19.3.1, Next.js 16.5.3, zod 4.6.7, etc.) with a status check against versions pinned in this project. Also references `npm-check-updates` for automated dependency bumps.
 - `npm-check-updates` (ncu 23.x) documented as the dependency-update tool for TS/JS projects: `static-code-analysis-typescript` skill gained a "Dependency updates" section with `package.json` scripts (`deps:check`, `deps:upgrade`, `deps:upgrade:patch`/`:minor`, `deps:upgrade:interactive`), `.ncurc.json` config, `--filter`/`--reject`/`--target` options, one-at-a-time major bump workflow, and a CI gate example. `example-configs.md` updated with the same scripts.
@@ -32,6 +40,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Authoring plugin cleanup: the `authoring` plugin description, README, `skill-librarian` agent description, and authoring skills/resources now refer to this project's Vibe-only plugin format (hand-maintained files under `.vibe/plugins/`) instead of the removed upstream single-source/build format.
 - `.vibe/plugins/README.md` now documents the imperative-command / gerund-skill naming convention.
 - `.gitignore` also ignores `.qa/` and `.ai-outputs/`.
+- `.github/workflows/validate.yml` now installs k6 from the official apt repo, so the validator's k6 minimum-version check and the `k6 x mcp` JSON-RPC smoke test run in CI instead of being silently skipped, and type-checks the k6 TypeScript templates (`npm install --no-save typescript @types/k6 && npx tsc --noEmit -p tests/perf/tsconfig.json`). Job timeout raised from 5 to 10 minutes for the apt/npm steps.
+- `CONTRIBUTING.md` clarifies the skill naming convention: a command with no gerund counterpart is standalone and should say so in its body.
 
 ## [0.1.0] - 2026-12-30
 

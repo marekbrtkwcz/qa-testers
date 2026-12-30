@@ -11,5 +11,5 @@ This is a Vibe-only project. There is no build step, no `src/`, no `bundles.yaml
 
 ## Naming convention for skills
 
-- Imperative name (e.g. `fix-tests`): a user-invocable command with `disable-model-invocation: true`. It delegates to its gerund counterpart.
+- Imperative name (e.g. `fix-tests`): a user-invocable command with `disable-model-invocation: true`. It delegates to its gerund counterpart when one exists; a command with no gerund counterpart is standalone and should say so in its body.
 - Gerund name (e.g. `fixing-tests`): the model-invocable source skill. It holds the shared `resources/` and the actual instructions.
