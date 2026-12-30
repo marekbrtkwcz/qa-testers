@@ -1,4 +1,0 @@
-# k6 MCP server: script validation, execution, documentation and guided generation.
-name: k6
-command: k6
-args: ['x', 'mcp', '--quiet']
