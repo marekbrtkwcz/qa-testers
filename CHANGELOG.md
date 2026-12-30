@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-31
+
+Plugin versions in this release: `non-functional-testing` 0.2.0 and `test-automation` 0.2.0 (new functionality since 0.1.0); `qa-core`, `quality-gates`, `always-on-skills`, `print-tool-info`, `plan-explore-review-commit` 0.1.1 (fixes and doc corrections). The other six plugins (`ai-quality`, `api-testing`, `authoring`, `orchestration-basics`, `ui-api-automation`, `ui-api-automation-minimal`) are unchanged since 0.1.0 and remain at 0.1.0.
+
 ### Fixed
 
 - Plugin agent `description` length: `scripts/validate.mjs` now enforces the host's 300-character limit on agent descriptions, so an over-long description fails validation (and CI) instead of only failing at plugin load time. The `performance-engineer` and `security-auditor` descriptions were shortened to 261 and 247 chars for the same reason.

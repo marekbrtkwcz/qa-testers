@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "always-on-skills",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Injects always-apply skill invariants into session context and restates path-scoped reminders after supported write_file/edit tools. Never blocks tool calls or guarantees model compliance.",
   "author": {
     "name": "jaktestowac.pl",

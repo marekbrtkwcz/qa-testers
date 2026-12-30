@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "print-tool-info",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Shows the tool name, argument keys, time and working directory before each tool call. Argument values are hidden by default and require PRINT_TOOL_INFO_INCLUDE_VALUES=1 with best-effort redaction.",
   "author": {
     "name": "jaktestowac.pl",
