@@ -21,15 +21,17 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '26.15.0'
+          node-version: '26.15.1'
       # k6 must be on PATH so the validator's k6 version check and k6 x mcp
       # smoke test run for real instead of being silently skipped.
+      # Pinned .deb straight from GitHub releases: the apt-repo variant needs
+      # gpg/dirmngr and keyserver access, which GitHub-hosted runners lack
+      # (gpg: can't connect to the dirmngr -> step failed, CI red on main).
       - name: Install k6
         run: |
-          sudo gpg --no-default-keyring --keyring /usr/share/keyrings/k6-archive-keyring.gpg --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys C5AD17C747E3415A3642D57D77C6C491D6AC1D69
-          echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main" | sudo tee /etc/apt/sources.list.d/k6.list
-          sudo apt-get update
-          sudo apt-get install -y k6
+          curl -fsSL -o /tmp/k6.deb https://github.com/grafana/k6/releases/download/v2.4.0/k6-v2.4.0-linux-amd64.deb
+          sudo apt-get install -y /tmp/k6.deb
+          k6 version
       # Type-check the k6 TypeScript templates (tsconfig has noEmit).
       - name: Type-check k6 templates
         run: |

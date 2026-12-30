@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `docs/skills-index.md` was stale: the `static-code-analysis-typescript` row still described the pre-Biome ESLint/Prettier setup. Regenerated with the new `node scripts/validate.mjs --write-index`.
 - `tests/perf/templates/load.ts` imported `https://jslib.k6.io/...`, which `tsc --noEmit` cannot resolve (TS2307). Added `tests/perf/templates/remote-modules.d.ts` declaring `https://jslib.k6.io/*` modules, so the documented CI type-check of the k6 templates actually passes.
 - Stale path in `testing-performance-and-load/SKILL.md`: the TypeScript example ran k6 against `load.ts` directly in `tests/perf/`, but the template lives at `tests/perf/templates/load.ts`. Fixed the reference.
+- CI `Validate` was red on `main`: the `Install k6` step failed on GitHub-hosted runners (`gpg: can't connect to the dirmngr` / `keyserver receive failed: No dirmngr`, exit 2). The step now downloads the pinned `k6-v2.4.0-linux-amd64.deb` straight from the `grafana/k6` GitHub releases instead of configuring the apt repo with a keyserver.
 
 ### Added
 
@@ -41,7 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Authoring plugin cleanup: the `authoring` plugin description, README, `skill-librarian` agent description, and authoring skills/resources now refer to this project's Vibe-only plugin format (hand-maintained files under `.vibe/plugins/`) instead of the removed upstream single-source/build format.
 - `.vibe/plugins/README.md` now documents the imperative-command / gerund-skill naming convention.
 - `.gitignore` also ignores `.qa/` and `.ai-outputs/`.
-- `.github/workflows/validate.yml` now installs k6 from the official apt repo, so the validator's k6 minimum-version check and the `k6 x mcp` JSON-RPC smoke test run in CI instead of being silently skipped, and type-checks the k6 TypeScript templates (`npm install --no-save typescript @types/k6 && npx tsc --noEmit -p tests/perf/tsconfig.json`). Job timeout raised from 5 to 10 minutes for the apt/npm steps.
+- `.github/workflows/validate.yml` now installs k6 from a pinned `.deb` downloaded from the `grafana/k6` GitHub releases (v2.4.0), so the validator's k6 minimum-version check and the `k6 x mcp` JSON-RPC smoke test run in CI instead of being silently skipped, and type-checks the k6 TypeScript templates (`npm install --no-save typescript @types/k6 && npx tsc --noEmit -p tests/perf/tsconfig.json`). Job timeout raised from 5 to 10 minutes for the install/npm steps. `setup-node` pinned to 26.15.1 (was 26.15.0) to match the local toolchain and `docs/latest-versions.md`.
 - `CONTRIBUTING.md` clarifies the skill naming convention: a command with no gerund counterpart is standalone and should say so in its body.
 
 ## [0.1.0] - 2026-12-30
