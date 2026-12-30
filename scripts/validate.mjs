@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pluginRoot = path.join(root, '.vibe', 'plugins');
 const errors = [];
-const counts = { plugins: 0, skills: 0, agents: 0, rules: 0, resourceRefs: 0, hooks: 0, hookSmokeTests: 0, guides: 0, guideRefs: 0 };
+const counts = { plugins: 0, skills: 0, agents: 0, rules: 0, knowledgeSyncs: 0, resourceRefs: 0, hooks: 0, hookSmokeTests: 0, guides: 0, guideRefs: 0 };
 const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
 // Minimum k6 version required for `k6 x mcp` (qa_k6 in .vibe/config.toml)
 const K6_MIN_VERSION = [0, 50, 0];
@@ -197,10 +197,20 @@ function checkAlwaysOnInvariantParity(skillsByName) {
   }
 }
 
+// Script extensions whose stem (basename without extension) identifies the same file —
+// a .js -> .ts rename must not let a stale reference slip through.
+const SCRIPT_EXTENSIONS = new Set(['.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs']);
+
+function scriptStem(file) {
+  const base = path.basename(file);
+  const ext = path.extname(base).toLowerCase();
+  return SCRIPT_EXTENSIONS.has(ext) ? base.slice(0, base.length - ext.length) : null;
+}
+
 // Fails when a doc references a repo file that does not exist at that path, while a file
-// with the same basename exists under the same top-level directory — i.e. the file moved
-// and the reference is stale. Example paths invented for other projects (basename not
-// present in this repo) are ignored on purpose.
+// with the same basename (or the same script stem, catching .js -> .ts renames) exists under
+// the same top-level directory — i.e. the file moved and the reference is stale. Example
+// paths invented for other projects (basename not present in this repo) are ignored on purpose.
 function checkRepoPathReferences() {
   const files = walk(root, (file) => (file.endsWith('.md') || (file.endsWith('.toml') && file.includes(`${path.sep}agents${path.sep}`)))
     && !file.includes('node_modules') && !file.includes(`${path.sep}.git${path.sep}`));
@@ -212,7 +222,12 @@ function checkRepoPathReferences() {
       if (fs.existsSync(path.join(root, ref))) continue;
       const topDir = path.join(root, ref.split('/')[0]);
       if (!fs.existsSync(topDir)) continue;
-      const moved = walk(topDir, (candidate) => path.basename(candidate) === path.basename(ref));
+      const refStem = scriptStem(ref);
+      const moved = walk(topDir, (candidate) => {
+        if (path.basename(candidate) === path.basename(ref)) return true;
+        const candidateStem = scriptStem(candidate);
+        return refStem !== null && candidateStem !== null && candidateStem === refStem;
+      });
       if (moved.length) {
         fail(`${file}: references ${ref}, but that file lives at ${path.relative(root, moved[0])} — stale path, update the reference`);
       }
@@ -230,6 +245,28 @@ function checkRules() {
     counts.rules += 1;
   }
   return files;
+}
+
+function stripFrontmatter(text) {
+  return text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
+}
+
+// rules/*.md files have derived copies at <plugin>/ai.mistral.vibe/knowledge/<name>/KNOWLEDGE.md
+// (same body, adjusted frontmatter, plus an appended "## Vibe scope note" section). Fail when a
+// copy drifts from its source rule, so a future edit cannot silently desynchronize the two.
+function checkKnowledgeSync(ruleFiles) {
+  for (const ruleFile of ruleFiles) {
+    const name = path.basename(ruleFile, '.md');
+    const pluginDir = path.dirname(path.dirname(ruleFile));
+    const knowledgeFile = path.join(pluginDir, 'ai.mistral.vibe', 'knowledge', name, 'KNOWLEDGE.md');
+    if (!fs.existsSync(knowledgeFile)) continue;
+    const source = stripFrontmatter(read(ruleFile)).trim();
+    const copy = stripFrontmatter(read(knowledgeFile)).replace(/\r?\n## Vibe scope note[\s\S]*$/, '').trim();
+    if (source !== copy) {
+      fail(`${knowledgeFile}: body drifted from ${path.relative(root, ruleFile)} — update the copy (frontmatter and the trailing "## Vibe scope note" section are excluded from the comparison)`);
+    }
+    counts.knowledgeSyncs += 1;
+  }
 }
 
 // The index table shows only the first sentence of each frontmatter description.
@@ -305,7 +342,9 @@ function checkAgents() {
       if (!new RegExp(`^${key}\\s*=`, 'm').test(text)) fail(`${file}: missing ${key}`);
     }
     const descriptionMatch = text.match(/^description\s*=\s*'''([\s\S]*?)'''/m)
-      || text.match(/^description\s*=\s*"((?:[^"\\]|\\.)*)"/m);
+      || text.match(/^description\s*=\s*"""([\s\S]*?)"""/m)
+      || text.match(/^description\s*=\s*"((?:[^"\\]|\\.)*)"/m)
+      || text.match(/^description\s*=\s*'([^']*)'/m);
     if (descriptionMatch) {
       const description = descriptionMatch[1].replace(/^\r?\n/, ''); // TOML trims the first newline after '''
       if (description.length > AGENT_DESCRIPTION_MAX) {
@@ -323,15 +362,61 @@ function checkAgents() {
   return files;
 }
 
+// Minimal TOML string-array parser: handles "basic" strings (with escapes), 'literal' strings,
+// # comments and trailing commas. JSON.parse cannot parse config.toml — it is TOML, not JSON.
+function parseTomlStringArray(raw) {
+  const items = [];
+  let index = 0;
+  const skipWsAndComments = () => {
+    for (;;) {
+      while (index < raw.length && /[\s,]/.test(raw[index])) index += 1;
+      if (index < raw.length && raw[index] === '#') {
+        while (index < raw.length && raw[index] !== '\n') index += 1;
+        continue;
+      }
+      return;
+    }
+  };
+  while (index < raw.length) {
+    skipWsAndComments();
+    if (index >= raw.length) break;
+    const quote = raw[index];
+    if (quote !== '"' && quote !== "'") {
+      throw new Error(`unexpected character ${JSON.stringify(quote)} at offset ${index}`);
+    }
+    index += 1;
+    let value = '';
+    for (;;) {
+      if (index >= raw.length) throw new Error('unterminated string');
+      const ch = raw[index];
+      if (ch === quote) {
+        index += 1;
+        break;
+      }
+      if (quote === '"' && ch === '\\') {
+        const escapes = { n: '\n', t: '\t', r: '\r', '"': '"', '\\': '\\' };
+        value += escapes[raw[index + 1]] ?? raw[index + 1];
+        index += 2;
+        continue;
+      }
+      value += ch;
+      index += 1;
+    }
+    items.push(value);
+  }
+  return items;
+}
+
 function checkMcp(agentFiles) {
   const configPath = path.join(root, '.vibe', 'config.toml');
   if (!fs.existsSync(configPath)) {
     fail('missing .vibe/config.toml');
-    return new Set();
+    return new Map();
   }
   const config = read(configPath);
   const blocks = config.split('[[mcp_servers]]').slice(1);
   const names = new Set();
+  const servers = new Map();
   const pinnedPackages = {
     qa_playwright: '@playwright/mcp',
     qa_chrome_devtools: 'chrome-devtools-mcp',
@@ -353,20 +438,23 @@ function checkMcp(agentFiles) {
       fail(`${name}: missing args`);
       continue;
     }
+    let args = [];
     try {
-      const args = JSON.parse(`[${argsMatch[1].replace(/,\s*$/, '')}]`);
-      const packageName = pinnedPackages[name];
-      if (packageName) {
-        const prefix = `${packageName}@`;
-        const packageArg = args.find((arg) => typeof arg === 'string' && arg.startsWith(prefix));
-        const version = packageArg?.slice(prefix.length) || '';
-        if (command !== 'npx' || !SEMVER.test(version)) {
-          fail(`${name}: expected npx with ${packageName} pinned to an exact version`);
-        }
-      }
+      args = parseTomlStringArray(argsMatch[1]);
     } catch (error) {
       fail(`${name}: invalid args array: ${error.message}`);
+      continue;
     }
+    const packageName = pinnedPackages[name];
+    if (packageName) {
+      const prefix = `${packageName}@`;
+      const packageArg = args.find((arg) => typeof arg === 'string' && arg.startsWith(prefix));
+      const version = packageArg?.slice(prefix.length) || '';
+      if (command !== 'npx' || !SEMVER.test(version)) {
+        fail(`${name}: expected npx with ${packageName} pinned to an exact version`);
+      }
+    }
+    servers.set(name, { command, args });
   }
   for (const expected of ['qa_playwright', 'qa_k6', 'qa_chrome_devtools']) {
     if (!names.has(expected)) fail(`.vibe/config.toml: missing ${expected}`);
@@ -382,7 +470,7 @@ function checkMcp(agentFiles) {
       }
     }
   }
-  return names;
+  return servers;
 }
 
 function parseK6Version(output) {
@@ -429,9 +517,18 @@ function checkK6Version() {
   }
 }
 
-function checkK6McpSmokeTest() {
-  // Sends a JSON-RPC initialize to `k6 x mcp` and expects a valid response.
-  // Proves the MCP server starts and speaks the protocol, not just that the binary exists.
+function checkK6McpSmokeTest(mcpServers) {
+  // Sends a JSON-RPC initialize to the qa_k6 server configured in .vibe/config.toml and expects a
+  // valid response. Proves the MCP server starts and speaks the protocol, not just that the binary exists.
+  if (process.argv.includes('--skip-k6-mcp')) {
+    console.log('k6 x mcp smoke test: skipped (--skip-k6-mcp)');
+    return;
+  }
+  const server = mcpServers.get('qa_k6');
+  if (!server) {
+    fail('qa_k6 not found in .vibe/config.toml; cannot run the k6 x mcp smoke test');
+    return;
+  }
   const initRequest = JSON.stringify({
     jsonrpc: '2.0',
     id: 1,
@@ -442,14 +539,14 @@ function checkK6McpSmokeTest() {
       clientInfo: { name: 'qa-testers-validator', version: '0.1.0' },
     },
   });
-  const result = spawnSync('k6', ['x', 'mcp', '--quiet', '--preload'], {
+  const result = spawnSync(server.command, server.args, {
     input: `${initRequest}\n`,
     encoding: 'utf8',
     timeout: 30000,
   });
   if (result.error) {
     if (result.error.code === 'ENOENT') {
-      console.log('k6 not found on PATH; skipping k6 x mcp smoke test');
+      console.log(`${server.command} not found on PATH; skipping k6 x mcp smoke test`);
       return;
     }
     fail(`k6 x mcp smoke test: failed to spawn: ${result.error.message}`);
@@ -459,7 +556,7 @@ function checkK6McpSmokeTest() {
   // We only care about stdout: it must contain a JSON-RPC response with a result.
   const output = result.stdout || '';
   if (!output.includes('"result"') && !output.includes('"jsonrpc"')) {
-    fail(`k6 x mcp smoke test: no JSON-RPC response in stdout. stderr: ${(result.stderr || '').slice(0, 500)}`);
+    fail(`k6 x mcp smoke test: no JSON-RPC response in stdout. stderr: ${(result.stderr || '').slice(0, 500)} (the first run may need network access to provision the k6 mcp extension; in offline environments rerun with --skip-k6-mcp)`);
     return;
   }
   // Verify it looks like a proper initialize response
@@ -789,13 +886,14 @@ try {
   const skillsByName = checkSkills();
   checkAlwaysOnInvariantParity(skillsByName);
   const agentFiles = checkAgents();
-  checkMcp(agentFiles);
+  const mcpServers = checkMcp(agentFiles);
   checkK6Version();
-  checkK6McpSmokeTest();
+  checkK6McpSmokeTest(mcpServers);
   checkGeneratedArtifacts();
   checkResources();
   checkRepoPathReferences();
-  checkRules();
+  const ruleFiles = checkRules();
+  checkKnowledgeSync(ruleFiles);
   checkSkillsIndex(skillsByName);
   const hookRegistrations = checkHooks();
   checkHookSmokeTests(skillsByName, hookRegistrations);
@@ -808,4 +906,4 @@ if (errors.length) {
   for (const error of errors) console.error(`- ${error}`);
   process.exit(1);
 }
-console.log(`Validation passed: ${counts.plugins} plugins, ${counts.skills} skills, ${counts.agents} agents, ${counts.rules} rules, ${counts.resourceRefs} resource refs, ${counts.hooks} hooks, ${counts.hookSmokeTests} hook smoke tests, ${counts.guides} guides, ${counts.guideRefs} guide refs.`);
+console.log(`Validation passed: ${counts.plugins} plugins, ${counts.skills} skills, ${counts.agents} agents, ${counts.rules} rules, ${counts.knowledgeSyncs} knowledge syncs, ${counts.resourceRefs} resource refs, ${counts.hooks} hooks, ${counts.hookSmokeTests} hook smoke tests, ${counts.guides} guides, ${counts.guideRefs} guide refs.`);

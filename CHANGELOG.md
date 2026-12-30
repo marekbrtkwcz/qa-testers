@@ -43,6 +43,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `CONTRIBUTING.md` with the contribution workflow and the naming convention for skills: an imperative name (e.g. `fix-tests`) is a user-invocable command (`disable-model-invocation: true`) that delegates to its gerund counterpart; a gerund name (e.g. `fixing-tests`) is the model-invocable source skill holding `resources/` and the actual instructions.
 - `.editorconfig` enforcing UTF-8, LF line endings, 2-space indentation, and final newlines (Markdown keeps trailing double spaces as hard line breaks).
 - `CHANGELOG.md` (this file) and `docs/skills-index.md`, a table of all 98 skills generated from their frontmatter.
+- `scripts/validate.mjs` gained `checkKnowledgeSync()`: the derived `KNOWLEDGE.md` copies of `rules/*.md` are compared body-to-body (frontmatter and the trailing "## Vibe scope note" section excluded), so a future rule edit cannot silently desynchronize the copy. The summary line now reports the knowledge-sync count.
+- `scripts/validate.mjs` hardening: stale-path detection now also matches by script stem, so a `.js` → `.ts` rename can no longer slip through (previously only identical basenames matched — verified with a red test); the `k6 x mcp` smoke test reads the `qa_k6` command/args from `.vibe/config.toml` instead of hardcoded values and supports `--skip-k6-mcp` for offline environments (the failure message says so); agent `description` parsing accepts TOML `"""…"""` and `'…'` strings, and MCP `args` arrays are parsed with a TOML-aware scanner (single quotes, `#` comments) instead of `JSON.parse`.
 
 ### Changed
 
