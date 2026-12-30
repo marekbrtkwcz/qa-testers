@@ -754,6 +754,29 @@ function checkHookSmokeTests(skillsByName, registrations) {
     assert.match(defaultOutput, /Argument keys: command, nested, password, safe/);
   });
 
+  checkHookCase('print-tool-info redacts Basic auth credentials', () => {
+    const basicPayload = {
+      tool_name: 'bash',
+      cwd: root,
+      tool_input: { command: "curl -H 'Authorization: Basic dXNlcjpwYXNzLXN5bnRoZXRpYy0xMjM=' https://api.example.internal" },
+    };
+    const basicOutput = runHook(printHook, basicPayload, { PRINT_TOOL_INFO_INCLUDE_VALUES: '1' });
+    assert.equal(basicOutput.includes('dXNlcjpwYXNzLXN5bnRoZXRpYy0xMjM='), false, 'print-tool-info leaked the Basic auth credential');
+    assert.match(basicOutput, /\[redacted\]/);
+  });
+
+  checkHookCase('print-tool-info redacts every cookie in a Cookie header', () => {
+    const cookiePayload = {
+      tool_name: 'bash',
+      cwd: root,
+      tool_input: { debug: 'Cookie: id=abc-synthetic-1; prefs=secret-synthetic-2; theme=dark' },
+    };
+    const cookieOutput = runHook(printHook, cookiePayload, { PRINT_TOOL_INFO_INCLUDE_VALUES: '1' });
+    for (const value of ['abc-synthetic-1', 'secret-synthetic-2']) {
+      assert.equal(cookieOutput.includes(value), false, `print-tool-info leaked cookie value ${value}`);
+    }
+  });
+
   const invariant = (name) => skillsByName.get(name)?.fields['always-on-invariant'];
   const expectedSession = `# Always-Apply Skills\n\nThese skills apply to every response in this workspace. They do not lapse when the topic changes.\n\n## unslop-tests\n\n${invariant('unslop-tests')}\n\n## unslop-answers\n\n${invariant('unslop-answers')}\n\nIf one of these conflicts with a task instruction, the task wins and the invariant still applies to how the result is reported.\n`;
   const session = runHook(alwaysSessionHook, { cwd: root });
@@ -780,6 +803,7 @@ function checkHookSmokeTests(skillsByName, registrations) {
     { pattern: 'test/*', file: 'test/example.py', matches: true },
     { pattern: 'e2e/*', file: 'e2e/example.py', matches: true },
     { pattern: '*conftest.py', file: 'nested/conftest.py', matches: true },
+    { pattern: '*tests/* monorepo', file: 'packages/app/tests/foo.ts', matches: true },
     { pattern: 'non-test source', file: 'src/example.ts', matches: false },
     { pattern: 'missing file path', file: null, matches: false },
   ];

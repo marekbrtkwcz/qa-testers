@@ -19,10 +19,10 @@ function redact(value, key = '') {
   }
   if (typeof value === 'string') {
     return value
-      .replace(/(authorization|api[_-]?key|token|password|secret|credential)([=:]\s*)(?:Bearer\s+)?[^\s,;]+/gi, '$1$2[redacted]')
+      .replace(/(authorization|api[_-]?key|token|password|secret|credential)([=:]\s*)(?:(?:Bearer|Basic|Token|Digest)\s+)?[^\s,;]+/gi, '$1$2[redacted]')
       .replace(/(--?(?:api-key|token|password|secret|authorization)\s+)[^\s,;]+/gi, '$1[redacted]')
       .replace(/(Bearer\s+)[A-Za-z0-9._~+-]+=*/gi, '$1[redacted]')
-      .replace(/((?:cookie|set-cookie)\s*[:=]\s*)[^\s,;"']+/gi, '$1[redacted]')
+      .replace(/((?:cookie|set-cookie)\s*[:=]\s*)[^"'\r\n]+/gi, '$1[redacted]')
       .replace(/([a-z][a-z0-9+.-]*:\/\/)[^\s/@]+:[^\s@]+@/gi, '$1[redacted]@');
   }
   return value;
