@@ -8,6 +8,8 @@ This directory is a native project plugin discovered from `.vibe/plugins/` when 
 
 The canonical invariant is the `always-on-invariant` frontmatter field in each referenced `SKILL.md`. `hooks/always-on-skills.json` is the runtime copy; validation checks names and exact text in both directions, including disabled entries. Validation also exercises exact session context, post-tool patterns, project overrides, and malformed project JSON.
 
+A project override must contain a `skills` array. Every entry needs non-empty `name` and `invariant` strings, an optional boolean `enabled`, and an optional `appliesTo` array of non-empty patterns. Invalid project JSON or config shape warns and falls back to the plugin default; a valid `skills: []` intentionally disables all invariants.
+
 ## Skills
 
 - None.

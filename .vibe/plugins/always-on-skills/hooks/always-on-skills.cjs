@@ -33,15 +33,44 @@ function output(value) {
   process.stdout.write(JSON.stringify(value));
 }
 
+function isValidConfig(config) {
+  if (!config || typeof config !== 'object' || Array.isArray(config) || !Array.isArray(config.skills)) return false;
+  return config.skills.every((skill) => {
+    if (!skill || typeof skill !== 'object' || Array.isArray(skill)) return false;
+    if (typeof skill.name !== 'string' || !skill.name.trim()) return false;
+    if (typeof skill.invariant !== 'string' || !skill.invariant.trim()) return false;
+    if (skill.enabled !== undefined && typeof skill.enabled !== 'boolean') return false;
+    if (skill.appliesTo !== undefined && (!Array.isArray(skill.appliesTo) || !skill.appliesTo.every(
+      (pattern) => typeof pattern === 'string' && pattern.trim().length > 0,
+    ))) return false;
+    return true;
+  });
+}
+
 function loadConfig(projectDir) {
   const candidates = [
     path.join(projectDir, '.vibe', 'always-on-skills.json'),
     path.join(__dirname, 'always-on-skills.json'),
   ];
-  for (const file of candidates) {
+  for (const [index, file] of candidates.entries()) {
     if (!fs.existsSync(file)) continue;
-    const config = parse(fs.readFileSync(file, 'utf8'));
-    if (!config) warn(`${file} is not valid JSON - skipping.`);
+    const action = index === 0 ? 'using default' : 'skipping';
+    let config;
+    try {
+      config = JSON.parse(fs.readFileSync(file, 'utf8'));
+    } catch {
+      config = undefined;
+    }
+    if (config === undefined) {
+      warn(`${file} is not valid JSON - ${action}.`);
+      if (index === 0) continue;
+      return null;
+    }
+    if (!isValidConfig(config)) {
+      warn(`${file} has invalid config - ${action}.`);
+      if (index === 0) continue;
+      return null;
+    }
     return config;
   }
   warn('no always-on-skills.json found - skipping.');
@@ -73,7 +102,7 @@ const payload = parse(readStdin()) || {};
 const projectDir = payload.cwd || process.cwd();
 const config = loadConfig(projectDir);
 if (!config) process.exit(0);
-const enabled = (config.skills || []).filter((skill) => skill.enabled !== false && skill.name && skill.invariant);
+const enabled = config.skills.filter((skill) => skill.enabled !== false);
 
 if (MODE === 'session') {
   if (!enabled.length) {

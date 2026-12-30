@@ -3,4 +3,4 @@ name = "print-tool-info"
 type = "pre_tool"
 command = 'node "${PLUGIN_ROOT}/hooks/print-tool-info.cjs"'
 timeout = 10
-description = "Show tool name, arguments, time and working directory before a tool call."
+description = "Show tool name, argument keys, time and working directory; values require explicit opt-in."

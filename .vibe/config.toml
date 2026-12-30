@@ -29,8 +29,10 @@ args = ["x", "mcp", "--quiet"]
 [[mcp_servers]]
 name = "qa_chrome_devtools"
 transport = "stdio"
-command = "chrome-devtools-mcp"
+command = "npx"
 args = [
+  "--yes",
+  "chrome-devtools-mcp@1.17.0",
   "--categoryExtensions",
   "--categoryExperimentalThirdParty",
   "--categoryExperimentalWebmcp",

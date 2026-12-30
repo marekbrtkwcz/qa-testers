@@ -157,6 +157,10 @@ function checkMcp(agentFiles) {
   const config = read(configPath);
   const blocks = config.split('[[mcp_servers]]').slice(1);
   const names = new Set();
+  const pinnedPackages = {
+    qa_playwright: '@playwright/mcp',
+    qa_chrome_devtools: 'chrome-devtools-mcp',
+  };
   if (blocks.length !== 3) fail(`.vibe/config.toml: expected 3 MCP servers, found ${blocks.length}`);
   for (const block of blocks) {
     const name = block.match(/^\s*name\s*=\s*"([^"]+)"/m)?.[1];
@@ -167,7 +171,8 @@ function checkMcp(agentFiles) {
     if (names.has(name)) fail(`.vibe/config.toml: duplicate MCP server ${name}`);
     names.add(name);
     if (!/^\s*transport\s*=\s*"stdio"/m.test(block)) fail(`${name}: expected stdio transport`);
-    if (!/^\s*command\s*=\s*"[^"]+"/m.test(block)) fail(`${name}: missing command`);
+    const command = block.match(/^\s*command\s*=\s*"([^"]+)"/m)?.[1];
+    if (!command) fail(`${name}: missing command`);
     const argsMatch = block.match(/args\s*=\s*\[([\s\S]*?)\]/);
     if (!argsMatch) {
       fail(`${name}: missing args`);
@@ -175,8 +180,14 @@ function checkMcp(agentFiles) {
     }
     try {
       const args = JSON.parse(`[${argsMatch[1].replace(/,\s*$/, '')}]`);
-      if (name === 'qa_playwright' && (!args[0]?.startsWith('@playwright/mcp@') || args[0].includes('@latest'))) {
-        fail('qa_playwright: package must be pinned and must not use @latest');
+      const packageName = pinnedPackages[name];
+      if (packageName) {
+        const prefix = `${packageName}@`;
+        const packageArg = args.find((arg) => typeof arg === 'string' && arg.startsWith(prefix));
+        const version = packageArg?.slice(prefix.length) || '';
+        if (command !== 'npx' || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) {
+          fail(`${name}: expected npx with ${packageName} pinned to an exact version`);
+        }
       }
     } catch (error) {
       fail(`${name}: invalid args array: ${error.message}`);
@@ -229,26 +240,76 @@ function checkResources() {
   }
 }
 
+function parseHookRegistration(file, pluginDirectory, name, block) {
+  const type = block.match(/^type\s*=\s*"([^"]+)"/m)?.[1];
+  if (!['session_start', 'pre_tool', 'post_tool'].includes(type)) {
+    fail(`${file}: ${name}: unsupported or missing hook type`);
+    return null;
+  }
+
+  const timeoutText = block.match(/^timeout\s*=\s*(\d+(?:\.\d+)?)\s*$/m)?.[1];
+  const timeout = Number(timeoutText);
+  if (!timeoutText || !Number.isFinite(timeout) || timeout <= 0) {
+    fail(`${file}: ${name}: timeout must be a positive number`);
+    return null;
+  }
+
+  const command = block.match(/^command\s*=\s*'([^']+)'/m)?.[1];
+  const commandMatch = command?.match(/^node "\$\{PLUGIN_ROOT\}\/([^"]+)"((?:\s+[\w-]+)*)$/);
+  if (!commandMatch) {
+    fail(`${file}: ${name}: expected node command with a \${PLUGIN_ROOT} script and simple arguments`);
+    return null;
+  }
+
+  const scriptPath = path.resolve(pluginDirectory, commandMatch[1]);
+  const relativeScript = path.relative(pluginDirectory, scriptPath);
+  if (relativeScript === '..' || relativeScript.startsWith(`..${path.sep}`) || path.isAbsolute(relativeScript)) {
+    fail(`${file}: ${name}: hook script escapes the plugin directory`);
+    return null;
+  }
+  if (!fs.existsSync(scriptPath) || !fs.statSync(scriptPath).isFile()) {
+    fail(`${file}: ${name}: hook script does not exist: ${scriptPath}`);
+    return null;
+  }
+
+  const args = commandMatch[2].trim() ? commandMatch[2].trim().split(/\s+/) : [];
+  return { type, timeout, scriptPath, args };
+}
+
 function checkHooks() {
+  const registrations = new Map();
   const hookFiles = walk(pluginRoot, (file) => file.endsWith(`${path.sep}ai.mistral.vibe${path.sep}hooks.toml`));
   for (const file of hookFiles) {
     const pluginDirectory = path.dirname(path.dirname(file));
     const pluginName = path.basename(pluginDirectory);
     const readme = path.join(pluginDirectory, 'README.md');
-    const names = [...read(file).matchAll(/^name\s*=\s*"([^"]+)"/gm)].map((match) => match[1]);
-    if (fs.existsSync(readme)) {
-      const documentation = read(readme);
-      for (const name of names) {
-        if (!documentation.includes(`${pluginName}:${name}`)) fail(`${readme}: missing hook ${pluginName}:${name}`);
+    const blocks = read(file).split('[[hooks]]').slice(1);
+    if (!blocks.length) fail(`${file}: no [[hooks]] entries`);
+    counts.hooks += blocks.length;
+    for (const block of blocks) {
+      const name = block.match(/^name\s*=\s*"([^"]+)"/m)?.[1];
+      if (!name) {
+        fail(`${file}: hook without a name`);
+        continue;
       }
+      if (fs.existsSync(readme) && !read(readme).includes(`${pluginName}:${name}`)) {
+        fail(`${readme}: missing hook ${pluginName}:${name}`);
+      }
+      const registration = parseHookRegistration(file, pluginDirectory, name, block);
+      if (registration) registrations.set(`${pluginName}:${name}`, registration);
     }
-    counts.hooks += names.length;
   }
+  return registrations;
 }
 
-function runHook(file, payload) {
-  const result = spawnSync(process.execPath, [file], { input: JSON.stringify(payload), encoding: 'utf8' });
-  if (result.status !== 0) fail(`${file}: hook exited ${result.status}: ${result.stderr}`);
+function runHook(registration, payload, env = {}) {
+  const result = spawnSync(process.execPath, [registration.scriptPath, ...registration.args], {
+    input: JSON.stringify(payload),
+    encoding: 'utf8',
+    env: { ...process.env, ...env },
+    timeout: registration.timeout * 1000,
+  });
+  if (result.status !== 0) fail(`${registration.scriptPath}: hook exited ${result.status}: ${result.stderr}`);
   return result.stdout;
 }
 
@@ -282,12 +343,12 @@ function withProjectConfig(config, callback) {
   });
 }
 
-function runHookCase(file, mode, payload, pluginData) {
-  const result = spawnSync(process.execPath, [file, mode], {
+function runHookCase(registration, payload, pluginData) {
+  const result = spawnSync(process.execPath, [registration.scriptPath, ...registration.args], {
     input: JSON.stringify(payload),
     encoding: 'utf8',
     env: { ...process.env, PLUGIN_DATA: pluginData },
-    timeout: 5000,
+    timeout: registration.timeout * 1000,
   });
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
@@ -301,36 +362,52 @@ function runHookCase(file, mode, payload, pluginData) {
   return { stdout: result.stdout, stderr: result.stderr, context };
 }
 
-function checkHookSmokeTests(skillsByName) {
-  const printHook = path.join(pluginRoot, 'print-tool-info', 'hooks', 'print-tool-info.cjs');
-  const output = runHook(printHook, {
+function checkHookSmokeTests(skillsByName, registrations) {
+  const printHook = registrations.get('print-tool-info:print-tool-info');
+  const alwaysSessionHook = registrations.get('always-on-skills:always-on-skills-session');
+  const alwaysPostToolHook = registrations.get('always-on-skills:always-on-skills-post-tool');
+  if (!printHook || !alwaysSessionHook || !alwaysPostToolHook) {
+    fail('hook smoke tests require valid print-tool-info and always-on-skills registrations');
+    return;
+  }
+
+  const printPayload = {
     tool_name: 'bash',
     cwd: root,
     tool_input: {
-      command: 'curl -H "Authorization: Bearer abc123" --api-key secret123',
+      command: 'curl -H "Authorization: Bearer abc123" --api-key secret123 -H "Cookie: session=cookie-synthetic-123" "https://user:url-synthetic-456@example.com"',
       password: 'hunter2',
-      safe: 'ok',
+      safe: 'safe-value-synthetic-789',
       nested: { apiKey: 'xyz' },
     },
-  });
-  for (const secret of ['abc123', 'secret123', 'hunter2', 'xyz']) {
+  };
+  const output = runHook(printHook, printPayload, { PRINT_TOOL_INFO_INCLUDE_VALUES: '1' });
+  for (const secret of ['abc123', 'secret123', 'hunter2', 'xyz', 'cookie-synthetic-123', 'url-synthetic-456']) {
     if (output.includes(secret)) fail(`print-tool-info leaked ${secret}`);
   }
-  if (!output.includes('[redacted]') || !output.includes('ok')) fail('print-tool-info redaction smoke test failed');
+  if (!output.includes('[redacted]') || !output.includes('safe-value-synthetic-789')) fail('print-tool-info redaction smoke test failed');
   counts.hookSmokeTests += 1;
 
-  const alwaysHook = path.join(pluginRoot, 'always-on-skills', 'hooks', 'always-on-skills.cjs');
-  const session = runHook(alwaysHook, { cwd: root });
+  checkHookCase('print-tool-info hides argument values by default', () => {
+    const defaultOutput = runHook(printHook, printPayload, { PRINT_TOOL_INFO_INCLUDE_VALUES: '' });
+    for (const value of ['safe-value-synthetic-789', 'curl', 'abc123', 'secret123', 'hunter2', 'xyz', 'cookie-synthetic-123', 'url-synthetic-456']) {
+      assert.equal(defaultOutput.includes(value), false, `print-tool-info exposed ${value} by default`);
+    }
+    assert.match(defaultOutput, /Tool: bash/);
+    assert.match(defaultOutput, /Argument keys: command, nested, password, safe/);
+  });
+
+  const invariant = (name) => skillsByName.get(name)?.fields['always-on-invariant'];
+  const expectedSession = `# Always-Apply Skills\n\nThese skills apply to every response in this workspace. They do not lapse when the topic changes.\n\n## unslop-tests\n\n${invariant('unslop-tests')}\n\n## unslop-answers\n\n${invariant('unslop-answers')}\n\nIf one of these conflicts with a task instruction, the task wins and the invariant still applies to how the result is reported.\n`;
+  const session = runHook(alwaysSessionHook, { cwd: root });
   try {
     const parsed = JSON.parse(session);
     const context = parsed.hook_specific_output?.additional_context;
-    const invariant = (name) => skillsByName.get(name)?.fields['always-on-invariant'];
-    const expected = `# Always-Apply Skills\n\nThese skills apply to every response in this workspace. They do not lapse when the topic changes.\n\n## unslop-tests\n\n${invariant('unslop-tests')}\n\n## unslop-answers\n\n${invariant('unslop-answers')}\n\nIf one of these conflicts with a task instruction, the task wins and the invariant still applies to how the result is reported.\n`;
     if (typeof context !== 'string') {
       fail('always-on-skills session did not return additional_context');
     } else if (context.includes('## communicating-quality-findings')) {
       fail('always-on-skills session included disabled communicating-quality-findings');
-    } else if (context !== expected) {
+    } else if (context !== expectedSession) {
       fail('always-on-skills session context does not match the canonical enabled invariants');
     }
   } catch (error) {
@@ -353,7 +430,7 @@ function checkHookSmokeTests(skillsByName) {
     checkHookCase(`always-on-skills post-tool ${testCase.pattern}`, () => {
       withTempDir((pluginData) => {
         const toolInput = testCase.file ? { file_path: path.join(root, testCase.file) } : {};
-        const result = runHookCase(alwaysHook, 'post-tool', {
+        const result = runHookCase(alwaysPostToolHook, {
           cwd: root,
           tool_name: 'edit',
           tool_input: toolInput,
@@ -377,7 +454,7 @@ function checkHookSmokeTests(skillsByName) {
   };
   checkHookCase('always-on-skills project config session override', () => {
     withProjectConfig(projectConfig, (projectDir, pluginData) => {
-      const result = runHookCase(alwaysHook, 'session', { cwd: projectDir }, pluginData);
+      const result = runHookCase(alwaysSessionHook, { cwd: projectDir }, pluginData);
       const expected = `# Always-Apply Skills\n\nThese skills apply to every response in this workspace. They do not lapse when the topic changes.\n\n## project-only\n\nProject invariant literal.\n\nIf one of these conflicts with a task instruction, the task wins and the invariant still applies to how the result is reported.\n`;
       assert.equal(result.context, expected);
     });
@@ -385,7 +462,7 @@ function checkHookSmokeTests(skillsByName) {
 
   checkHookCase('always-on-skills project config post-tool override', () => {
     withProjectConfig(projectConfig, (projectDir, pluginData) => {
-      const result = runHookCase(alwaysHook, 'post-tool', {
+      const result = runHookCase(alwaysPostToolHook, {
         cwd: projectDir,
         tool_name: 'edit',
         tool_input: { file_path: path.join(projectDir, 'src', 'example.ts') },
@@ -395,11 +472,53 @@ function checkHookSmokeTests(skillsByName) {
     });
   });
 
-  checkHookCase('always-on-skills invalid project JSON', () => {
-    withProjectConfig('{invalid', (projectDir, pluginData) => {
-      const result = runHookCase(alwaysHook, 'session', { cwd: projectDir }, pluginData);
+  const invalidProjectConfigs = [
+    ['wrong skills shape', { skills: {} }],
+    ['null skill', { skills: [null] }],
+    ['empty name', {
+      skills: [{ name: '', invariant: 'Project invariant literal.', appliesTo: ['src/*'] }],
+    }],
+    ['missing invariant', {
+      skills: [{ name: 'project-only', appliesTo: ['src/*'] }],
+    }],
+    ['non-boolean enabled', {
+      skills: [{ name: 'project-only', invariant: 'Project invariant literal.', enabled: 'false', appliesTo: ['src/*'] }],
+    }],
+    ['non-array appliesTo', {
+      skills: [{ name: 'project-only', invariant: 'Project invariant literal.', appliesTo: 'src/*' }],
+    }],
+    ['empty appliesTo pattern', {
+      skills: [{ name: 'project-only', invariant: 'Project invariant literal.', appliesTo: [''] }],
+    }],
+  ];
+  for (const [name, config] of invalidProjectConfigs) {
+    checkHookCase(`always-on-skills ${name} uses default config`, () => {
+      withProjectConfig(config, (projectDir, pluginData) => {
+        const result = runHookCase(alwaysPostToolHook, {
+          cwd: projectDir,
+          tool_name: 'edit',
+          tool_input: { file_path: path.join(projectDir, 'src', 'example.test.ts') },
+        }, pluginData);
+        assert.equal(result.context, reminder('src/example.test.ts'));
+        assert.match(result.stderr, /using default/);
+        assert.equal(fs.existsSync(path.join(pluginData, 'always-on-skills.log')), true);
+      });
+    });
+  }
+
+  checkHookCase('always-on-skills valid empty project config stays disabled', () => {
+    withProjectConfig({ version: 1, skills: [] }, (projectDir, pluginData) => {
+      const result = runHookCase(alwaysSessionHook, { cwd: projectDir }, pluginData);
       assert.equal(result.stdout, '');
-      assert.match(result.stderr, /not valid JSON - skipping/);
+      assert.match(result.stderr, /no skills enabled - nothing armed/);
+    });
+  });
+
+  checkHookCase('always-on-skills invalid project JSON uses default config', () => {
+    withProjectConfig('{invalid', (projectDir, pluginData) => {
+      const result = runHookCase(alwaysSessionHook, { cwd: projectDir }, pluginData);
+      assert.equal(result.context, expectedSession);
+      assert.match(result.stderr, /not valid JSON - using default/);
     });
   });
 }
@@ -412,8 +531,8 @@ try {
   checkMcp(agentFiles);
   checkGeneratedArtifacts();
   checkResources();
-  checkHooks();
-  checkHookSmokeTests(skillsByName);
+  const hookRegistrations = checkHooks();
+  checkHookSmokeTests(skillsByName, hookRegistrations);
 } catch (error) {
   errors.push(`validator crashed: ${error.stack || error.message}`);
 }

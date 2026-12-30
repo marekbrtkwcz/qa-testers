@@ -21,17 +21,23 @@ function redact(value, key = '') {
     return value
       .replace(/(authorization|api[_-]?key|token|password|secret|credential)([=:]\s*)(?:Bearer\s+)?[^\s,;]+/gi, '$1$2[redacted]')
       .replace(/(--?(?:api-key|token|password|secret|authorization)\s+)[^\s,;]+/gi, '$1[redacted]')
-      .replace(/(Bearer\s+)[A-Za-z0-9._~+-]+=*/gi, '$1[redacted]');
+      .replace(/(Bearer\s+)[A-Za-z0-9._~+-]+=*/gi, '$1[redacted]')
+      .replace(/((?:cookie|set-cookie)\s*[:=]\s*)[^\s,;"']+/gi, '$1[redacted]')
+      .replace(/([a-z][a-z0-9+.-]*:\/\/)[^\s/@]+:[^\s@]+@/gi, '$1[redacted]@');
   }
   return value;
 }
 
-const args = JSON.stringify(redact(payload.tool_input ?? {}));
+const toolInput = payload.tool_input ?? {};
+const includeValues = process.env.PRINT_TOOL_INFO_INCLUDE_VALUES === '1';
+const argumentKeys = toolInput && typeof toolInput === 'object' ? Object.keys(toolInput).sort() : [];
+const args = includeValues ? JSON.stringify(redact(toolInput)) : (argumentKeys.join(', ') || '(none)');
+const argumentsLabel = includeValues ? 'Arguments' : 'Argument keys';
 const message = [
   `Tool: ${payload.tool_name || 'unknown tool'}`,
   `Time: ${new Date().toISOString().replace('T', ' ').replace(/\.\d+Z$/, ' UTC')}`,
   `Working directory: ${payload.cwd || process.cwd()}`,
-  `Arguments: ${args.length > 500 ? `${args.slice(0, 500)}…` : args}`,
+  `${argumentsLabel}: ${args.length > 500 ? `${args.slice(0, 500)}…` : args}`,
 ].join('\n');
 
 process.stdout.write(JSON.stringify({ system_message: message }));
