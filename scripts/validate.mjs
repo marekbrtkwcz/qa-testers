@@ -197,6 +197,29 @@ function checkAlwaysOnInvariantParity(skillsByName) {
   }
 }
 
+// Fails when a doc references a repo file that does not exist at that path, while a file
+// with the same basename exists under the same top-level directory — i.e. the file moved
+// and the reference is stale. Example paths invented for other projects (basename not
+// present in this repo) are ignored on purpose.
+function checkRepoPathReferences() {
+  const files = walk(root, (file) => (file.endsWith('.md') || (file.endsWith('.toml') && file.includes(`${path.sep}agents${path.sep}`)))
+    && !file.includes('node_modules') && !file.includes(`${path.sep}.git${path.sep}`));
+  for (const file of files) {
+    const text = read(file);
+    for (const match of text.matchAll(/(?<![\w-])(?:\.\/)?((?:tests|docs|scripts|\.vibe|\.k6|\.github)\/[A-Za-z0-9_./-]+)/g)) {
+      const ref = match[1];
+      if (!/\.[a-z0-9]+$/i.test(ref)) continue; // only file-like references, not directories
+      if (fs.existsSync(path.join(root, ref))) continue;
+      const topDir = path.join(root, ref.split('/')[0]);
+      if (!fs.existsSync(topDir)) continue;
+      const moved = walk(topDir, (candidate) => path.basename(candidate) === path.basename(ref));
+      if (moved.length) {
+        fail(`${file}: references ${ref}, but that file lives at ${path.relative(root, moved[0])} — stale path, update the reference`);
+      }
+    }
+  }
+}
+
 function checkRules() {
   const files = walk(pluginRoot, (file) => file.includes(`${path.sep}rules${path.sep}`) && file.endsWith('.md'));
   for (const file of files) {
@@ -771,6 +794,7 @@ try {
   checkK6McpSmokeTest();
   checkGeneratedArtifacts();
   checkResources();
+  checkRepoPathReferences();
   checkRules();
   checkSkillsIndex(skillsByName);
   const hookRegistrations = checkHooks();

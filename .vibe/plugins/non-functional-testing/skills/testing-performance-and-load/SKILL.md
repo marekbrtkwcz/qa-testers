@@ -141,7 +141,7 @@ Add a lightweight CI check when there is something worth protecting: a short run
 k6 v0.57+ runs `.ts` files natively via esbuild — no build step, no separate compilation. Write your scripts in TypeScript and run them directly:
 
 ```bash
-k6 run tests/perf/load.ts
+k6 run tests/perf/templates/load.ts
 ```
 
 For IDE IntelliSense and CI type checking, install the type definitions once per project:
