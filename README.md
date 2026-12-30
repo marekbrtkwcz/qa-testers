@@ -109,11 +109,11 @@ After updating any pinned version, run `node scripts/validate.mjs` to confirm th
 k6 ships a web dashboard — no external service required:
 
 ```bash
-K6_WEB_DASHBOARD=true k6 run tests/perf/templates/load.js
+K6_WEB_DASHBOARD=true k6 run tests/perf/templates/load.ts
 # Opens http://localhost:5665 — live VUs, RPS, p95/p99, error rate
 ```
 
-Ready-made k6 script templates in **TypeScript** live in [`tests/perf/templates/`](tests/perf/templates/) (load, stress, spike, soak, CI check). k6 v0.57+ runs `.ts` natively via esbuild — no build step. Type-check in CI with `npx tsc --noEmit` after `npm install --save-dev @types/k6`.
+Ready-made k6 script templates in **TypeScript** live in [`tests/perf/templates/`](tests/perf/templates/) (load, stress, spike, soak, CI check). k6 v0.57+ runs `.ts` natively via esbuild — no build step. Type-check in CI with `cd tests/perf && npm install --no-save typescript @types/k6 && npx tsc --noEmit -p tsconfig.json` (see `.github/workflows/validate.yml`).
 
 ## Contributing
 

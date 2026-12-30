@@ -1,4 +1,4 @@
-# Latest Library Versions — styczeń 2026
+# Latest Library Versions — grudzień 2026
 
 Referencja najnowszych stabilnych wersji kluczowych bibliotek i narzędzi JS/TS.
 Aktualizacja: 2026-12-30. Źródło: npm registry, GitHub releases.

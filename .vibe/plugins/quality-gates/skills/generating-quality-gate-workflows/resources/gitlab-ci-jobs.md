@@ -34,8 +34,8 @@ The `workflow:` block is worth a comment explaining _why_ it is shaped this way 
 lint:
   stage: lint
   script:
-    - npx eslint . --max-warnings 0
-    - npx prettier --check .
+    - npx biome lint . --error-on-warnings
+    - npx biome format .
 
 typecheck:
   stage: lint
@@ -100,7 +100,7 @@ mutation:
 
 cognitive-complexity:
   stage: lint
-  script: npx eslint . --rule '{"sonarjs/cognitive-complexity":["error",15]}'
+  script: npx biome lint . --only=complexity/noExcessiveCognitiveComplexity # ceiling configured in biome.json
   allow_failure: true # ramp-up: soft until the backlog is cleared, then flip
 ```
 

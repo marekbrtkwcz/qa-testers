@@ -19,11 +19,12 @@ k6 transpiles `.ts` on the fly — just run:
 k6 run --env BASE_URL=http://localhost:3000 tests/perf/templates/load.ts
 ```
 
-For IDE IntelliSense and type checking, install the k6 type definitions once:
+For IDE IntelliSense and type checking, install the k6 type definitions once — from `tests/perf/`, which holds the `tsconfig.json` (there is no `package.json` here, so `--no-save` keeps the repo clean; same as CI):
 
 ```bash
-npm install --save-dev @types/k6 typescript
-npx tsc --noEmit   # type-check without emitting (tsconfig.json has noEmit: true)
+cd tests/perf
+npm install --no-save typescript @types/k6
+npx tsc --noEmit -p tsconfig.json   # type-check without emitting (tsconfig.json has noEmit: true)
 ```
 
 ## Running
@@ -39,7 +40,7 @@ K6_WEB_DASHBOARD=true k6 run --env BASE_URL=https://staging.example.com tests/pe
 # Export summary for CI artifacts
 k6 run --summary-export=summary.json tests/perf/templates/ci-check.ts
 
-# Via the qa_k6 MCP server (in Vibe): ask the performance-engineer subagent
+# Via the qa_k6 MCP server (Vibe: root conversation only — subagents do not inherit MCP): ask the performance-engineer agent there
 ```
 
 ## Common env vars

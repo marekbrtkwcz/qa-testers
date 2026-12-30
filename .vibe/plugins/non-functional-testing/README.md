@@ -28,8 +28,8 @@ This directory is a native project plugin discovered from `.vibe/plugins/` when 
 Shared project configuration: `.vibe/config.toml`.
 
 - `qa_chrome_devtools` (source: `chrome-devtools-mcp`): `npx --yes chrome-devtools-mcp@1.17.0 --categoryExtensions --categoryExperimentalThirdParty --categoryExperimentalWebmcp --categoryPwa --experimentalVision --experimentalDevtools --experimentalStructuredContent --experimentalIncludeAllPages --memoryDebugging --redactNetworkHeaders --no-usageStatistics`
-- `qa_k6` (source: `k6`): `k6 x mcp --quiet`
-- `qa_playwright` (source: `playwright`): `npx @playwright/mcp@0.0.88 --caps vision,pdf,devtools,network,storage,config,testing --ignore-https-errors --timeout-action 30000 --timeout-navigation 180000 --timeout-settle 2000 --image-responses allow --snapshot-boxes --snapshot-mode full`
+- `qa_k6` (source: `k6`): `k6 x mcp --quiet --preload`
+- `qa_playwright` (source: `playwright`): `npx --yes @playwright/mcp@0.0.88 --caps vision,pdf,devtools,network,storage,config,testing --ignore-https-errors --timeout-action 30000 --timeout-navigation 180000 --timeout-settle 2000 --image-responses allow --snapshot-boxes --snapshot-mode full`
 
 Vibe 3.2.9 subagent sessions do not inherit MCP; use the root conversation for MCP-dependent steps.
 

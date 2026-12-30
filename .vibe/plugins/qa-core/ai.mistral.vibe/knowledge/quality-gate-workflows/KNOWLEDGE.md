@@ -29,6 +29,7 @@ Banned in any gate step:
 
 ```yaml
 - run: eslint .                    # ❌ no --max-warnings 0: warnings pass silently
+- run: biome lint .                # ❌ no --error-on-warnings: warnings pass silently
 - run: npm audit || true           # ❌ always succeeds
 - run: mypy src || echo "warnings" # ❌ always succeeds
   continue-on-error: false         # ❌ and this reads as strict

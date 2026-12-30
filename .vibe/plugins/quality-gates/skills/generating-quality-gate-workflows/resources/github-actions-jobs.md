@@ -42,8 +42,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20, cache: npm }
       - run: npm ci
-      - run: npx eslint . --max-warnings 0 # not optional: without it, warnings pass
-      - run: npx prettier --check .
+      - run: npx biome lint . --error-on-warnings # not optional: without it, warnings pass
+      - run: npx biome format . # check mode, exits non-zero on diffs (legacy: npx prettier --check .)
 
   typecheck:
     needs: setup

@@ -192,7 +192,7 @@ export const options = {
 
 ```yaml
       - name: Performance regression check
-        run: k6 run --summary-export=summary.json tests/perf/ci-check.js
+        run: k6 run --summary-export=summary.json tests/perf/templates/ci-check.ts
         env:
           BASE_URL: ${{ env.STAGING_URL }}
 

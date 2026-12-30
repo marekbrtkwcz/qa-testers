@@ -91,7 +91,7 @@ Send inputs a validator should reject and **observe the response**. Goal is evid
 
 ### Phase 5: Data exposure and security headers (via browser DevTools)
 
-Use `qa_chrome_devtools` and `qa_playwright` MCP tools to inspect live:
+Use `qa_chrome_devtools` and `qa_playwright` MCP tools to inspect live (in Vibe 3.2.9 these exist only in the root conversation — subagent sessions do not inherit MCP, see "Vibe agent identity" below; if you cannot call them, perform the equivalent manual checks and label them manual):
 
 - API responses containing fields the client never displays (check against spec).
 - Personal data in URLs (lands in logs and referrers).
