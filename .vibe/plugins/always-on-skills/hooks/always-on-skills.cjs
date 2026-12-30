@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Native Vibe adapter for the always-on-skills hook.
 // session: return additional_context through hook_specific_output.
-// post-tool: restate path-scoped invariants after file tools and log under PLUGIN_DATA.
+// post-tool: restate path-scoped invariants after supported file tools and log under PLUGIN_DATA.
 // Never blocks: every path exits 0.
 
 const fs = require('fs');

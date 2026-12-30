@@ -1,5 +1,6 @@
 ---
 name: unslop-answers
+always-on-invariant: "Every claim is evidenced, quantified, or marked unverified. Name the command and paste what it printed, or write 'changed, not run'. Numbers carry their denominator and window. Findings carry a file:line. What was skipped is stated in the first two lines."
 description: 'Cuts AI tells from what the agent says about its own work: completion claimed without a run, invented file paths and API names, terminal output that was never produced, findings with no file or line, percentages with no denominator, absence claimed from one grep, effort narration instead of results, hedge stacking, buried blockers, puffery in a bug title. Use whenever reporting a result, a fix, a review finding, a test outcome, a coverage or flake number, a root cause, or a release recommendation, and when the request mentions "prove it", "did you actually run it", "be specific", "no fluff", "stop hedging", or "is this real". Must always apply to answers about your own work.'
 argument-hint: 'The answer, report, or finding set to audit (defaults to the answer currently being written)'
 user-invocable: true

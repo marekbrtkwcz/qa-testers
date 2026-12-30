@@ -1,7 +1,9 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import assert from 'node:assert/strict';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pluginRoot = path.join(root, '.vibe', 'plugins');
@@ -68,7 +70,7 @@ function checkPlugins() {
 
 function checkSkills() {
   const files = walk(pluginRoot, (file) => file.endsWith('SKILL.md'));
-  const names = new Map();
+  const skillsByName = new Map();
   for (const file of files) {
     const fields = frontmatter(file);
     for (const key of ['name', 'description', 'user-invocable']) {
@@ -78,13 +80,52 @@ function checkSkills() {
       fail(`${file}: frontmatter name does not match folder`);
     }
     if (fields.name) {
-      if (names.has(fields.name)) fail(`${file}: duplicate skill name ${fields.name}`);
-      names.set(fields.name, file);
+      if (skillsByName.has(fields.name)) fail(`${file}: duplicate skill name ${fields.name}`);
+      skillsByName.set(fields.name, { file, fields });
     }
     if (fields['disable-model-invocation'] && !['true', 'false'].includes(fields['disable-model-invocation'])) {
       fail(`${file}: invalid disable-model-invocation value`);
     }
     counts.skills += 1;
+  }
+  return skillsByName;
+}
+
+function checkAlwaysOnInvariantParity(skillsByName) {
+  const configPath = path.join(pluginRoot, 'always-on-skills', 'hooks', 'always-on-skills.json');
+  const config = parseJson(configPath);
+  if (!config) return;
+  if (!Array.isArray(config.skills)) {
+    fail(`${configPath}: skills must be an array`);
+    return;
+  }
+
+  const configuredNames = new Set();
+  for (const skill of config.skills) {
+    if (!skill.name || !skill.invariant) {
+      fail(`${configPath}: every skill needs name and invariant`);
+      continue;
+    }
+    if (configuredNames.has(skill.name)) fail(`${configPath}: duplicate skill ${skill.name}`);
+    configuredNames.add(skill.name);
+
+    const entry = skillsByName.get(skill.name);
+    if (!entry) {
+      fail(`${configPath}: skill not found: ${skill.name}`);
+      continue;
+    }
+    const invariant = entry.fields['always-on-invariant'];
+    if (!invariant) {
+      fail(`${entry.file}: missing always-on-invariant required by ${configPath}`);
+    } else if (invariant !== skill.invariant) {
+      fail(`${entry.file}: always-on-invariant does not match ${configPath} for ${skill.name}`);
+    }
+  }
+
+  for (const [name, entry] of skillsByName) {
+    if (entry.fields['always-on-invariant'] && !configuredNames.has(name)) {
+      fail(`${entry.file}: always-on-invariant is not referenced by ${configPath}`);
+    }
   }
 }
 
@@ -211,7 +252,56 @@ function runHook(file, payload) {
   return result.stdout;
 }
 
-function checkHookSmokeTests() {
+function checkHookCase(name, callback) {
+  try {
+    callback();
+    counts.hookSmokeTests += 1;
+  } catch (error) {
+    fail(`${name}: ${error.message}`);
+  }
+}
+
+function withTempDir(callback) {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'qa-testers-validator-'));
+  try {
+    return callback(directory);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+function withProjectConfig(config, callback) {
+  return withTempDir((projectDir) => {
+    const configDirectory = path.join(projectDir, '.vibe');
+    fs.mkdirSync(configDirectory, { recursive: true });
+    fs.writeFileSync(
+      path.join(configDirectory, 'always-on-skills.json'),
+      typeof config === 'string' ? config : JSON.stringify(config),
+    );
+    callback(projectDir, path.join(projectDir, 'plugin-data'));
+  });
+}
+
+function runHookCase(file, mode, payload, pluginData) {
+  const result = spawnSync(process.execPath, [file, mode], {
+    input: JSON.stringify(payload),
+    encoding: 'utf8',
+    env: { ...process.env, PLUGIN_DATA: pluginData },
+    timeout: 5000,
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+
+  let context = '';
+  if (result.stdout) {
+    const parsed = JSON.parse(result.stdout);
+    context = parsed.hook_specific_output?.additional_context;
+    assert.equal(typeof context, 'string', 'missing additional_context');
+  }
+  return { stdout: result.stdout, stderr: result.stderr, context };
+}
+
+function checkHookSmokeTests(skillsByName) {
   const printHook = path.join(pluginRoot, 'print-tool-info', 'hooks', 'print-tool-info.cjs');
   const output = runHook(printHook, {
     tool_name: 'bash',
@@ -233,24 +323,97 @@ function checkHookSmokeTests() {
   const session = runHook(alwaysHook, { cwd: root });
   try {
     const parsed = JSON.parse(session);
-    if (!parsed.hook_specific_output?.additional_context?.includes('unslop-tests')) {
-      fail('always-on-skills session smoke test failed');
+    const context = parsed.hook_specific_output?.additional_context;
+    const invariant = (name) => skillsByName.get(name)?.fields['always-on-invariant'];
+    const expected = `# Always-Apply Skills\n\nThese skills apply to every response in this workspace. They do not lapse when the topic changes.\n\n## unslop-tests\n\n${invariant('unslop-tests')}\n\n## unslop-answers\n\n${invariant('unslop-answers')}\n\nIf one of these conflicts with a task instruction, the task wins and the invariant still applies to how the result is reported.\n`;
+    if (typeof context !== 'string') {
+      fail('always-on-skills session did not return additional_context');
+    } else if (context.includes('## communicating-quality-findings')) {
+      fail('always-on-skills session included disabled communicating-quality-findings');
+    } else if (context !== expected) {
+      fail('always-on-skills session context does not match the canonical enabled invariants');
     }
   } catch (error) {
     fail(`always-on-skills returned invalid JSON: ${error.message}`);
   }
   counts.hookSmokeTests += 1;
+
+  const reminder = (file) => `${file} is in scope of 'unslop-tests': ${skillsByName.get('unslop-tests')?.fields['always-on-invariant']}`;
+  const postToolCases = [
+    { pattern: '*.test.*', file: 'src/example.test.ts', matches: true },
+    { pattern: '*.spec.*', file: 'src/example.spec.ts', matches: true },
+    { pattern: 'tests/* across directories', file: 'tests/nested/example.py', matches: true },
+    { pattern: 'test/*', file: 'test/example.py', matches: true },
+    { pattern: 'e2e/*', file: 'e2e/example.py', matches: true },
+    { pattern: '*conftest.py', file: 'nested/conftest.py', matches: true },
+    { pattern: 'non-test source', file: 'src/example.ts', matches: false },
+    { pattern: 'missing file path', file: null, matches: false },
+  ];
+  for (const testCase of postToolCases) {
+    checkHookCase(`always-on-skills post-tool ${testCase.pattern}`, () => {
+      withTempDir((pluginData) => {
+        const toolInput = testCase.file ? { file_path: path.join(root, testCase.file) } : {};
+        const result = runHookCase(alwaysHook, 'post-tool', {
+          cwd: root,
+          tool_name: 'edit',
+          tool_input: toolInput,
+        }, pluginData);
+        if (testCase.matches) {
+          assert.equal(result.context, reminder(testCase.file));
+        } else {
+          assert.equal(result.stdout, '');
+        }
+        assert.equal(fs.existsSync(path.join(pluginData, 'always-on-skills.log')), testCase.matches);
+      });
+    });
+  }
+
+  const projectConfig = {
+    version: 1,
+    skills: [
+      { name: 'project-only', enabled: true, invariant: 'Project invariant literal.', appliesTo: ['src/*'] },
+      { name: 'project-disabled', enabled: false, invariant: 'Disabled project invariant.', appliesTo: ['*'] },
+    ],
+  };
+  checkHookCase('always-on-skills project config session override', () => {
+    withProjectConfig(projectConfig, (projectDir, pluginData) => {
+      const result = runHookCase(alwaysHook, 'session', { cwd: projectDir }, pluginData);
+      const expected = `# Always-Apply Skills\n\nThese skills apply to every response in this workspace. They do not lapse when the topic changes.\n\n## project-only\n\nProject invariant literal.\n\nIf one of these conflicts with a task instruction, the task wins and the invariant still applies to how the result is reported.\n`;
+      assert.equal(result.context, expected);
+    });
+  });
+
+  checkHookCase('always-on-skills project config post-tool override', () => {
+    withProjectConfig(projectConfig, (projectDir, pluginData) => {
+      const result = runHookCase(alwaysHook, 'post-tool', {
+        cwd: projectDir,
+        tool_name: 'edit',
+        tool_input: { file_path: path.join(projectDir, 'src', 'example.ts') },
+      }, pluginData);
+      assert.equal(result.context, "src/example.ts is in scope of 'project-only': Project invariant literal.");
+      assert.equal(fs.existsSync(path.join(pluginData, 'always-on-skills.log')), true);
+    });
+  });
+
+  checkHookCase('always-on-skills invalid project JSON', () => {
+    withProjectConfig('{invalid', (projectDir, pluginData) => {
+      const result = runHookCase(alwaysHook, 'session', { cwd: projectDir }, pluginData);
+      assert.equal(result.stdout, '');
+      assert.match(result.stderr, /not valid JSON - skipping/);
+    });
+  });
 }
 
 try {
   checkPlugins();
-  checkSkills();
+  const skillsByName = checkSkills();
+  checkAlwaysOnInvariantParity(skillsByName);
   const agentFiles = checkAgents();
   checkMcp(agentFiles);
   checkGeneratedArtifacts();
   checkResources();
   checkHooks();
-  checkHookSmokeTests();
+  checkHookSmokeTests(skillsByName);
 } catch (error) {
   errors.push(`validator crashed: ${error.stack || error.message}`);
 }
