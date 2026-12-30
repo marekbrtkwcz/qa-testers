@@ -92,5 +92,5 @@ Aktualizacja: 2026-12-30. Źródło: npm registry, GitHub releases.
 |---|---|---|---|
 | @playwright/mcp | 0.0.88 | 0.0.88 | ✅ aktualne |
 | chrome-devtools-mcp | 1.17.0 | 1.17.0 | ✅ aktualne |
-| Node.js (CI) | 26.15.0 | 26.15.1 | ⚠️ patch bump możliwy |
-| k6 (lokalnie) | 2.4.0 | 2.4.0 | ✅ aktualne |
+| Node.js (CI) | 26.15.1 | 26.15.1 | ✅ aktualne |
+| k6 (CI + lokalnie) | 2.4.0 | 2.4.0 | ✅ aktualne |

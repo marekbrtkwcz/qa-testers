@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pluginRoot = path.join(root, '.vibe', 'plugins');
 const errors = [];
-const counts = { plugins: 0, skills: 0, agents: 0, rules: 0, knowledgeSyncs: 0, resourceRefs: 0, hooks: 0, hookSmokeTests: 0, guides: 0, guideRefs: 0 };
+const counts = { plugins: 0, skills: 0, agents: 0, rules: 0, knowledgeSyncs: 0, mcpDocRefs: 0, versionDocRefs: 0, resourceRefs: 0, hooks: 0, hookSmokeTests: 0, guides: 0, guideRefs: 0 };
 const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
 // Minimum k6 version required for `k6 x mcp` (qa_k6 in .vibe/config.toml)
 const K6_MIN_VERSION = [0, 50, 0];
@@ -473,6 +473,106 @@ function checkMcp(agentFiles) {
   return servers;
 }
 
+// Plugin READMEs document the MCP servers their agents use. Fail when a documented
+// command drifts from .vibe/config.toml, or when a plugin's agents use a qa_* server
+// that its own README does not document.
+function checkMcpReadmeDocs(servers) {
+  for (const entry of fs.readdirSync(pluginRoot, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const pluginDir = path.join(pluginRoot, entry.name);
+    const readme = path.join(pluginDir, 'README.md');
+    if (!fs.existsSync(readme)) continue;
+    const lines = read(readme).split(/\r?\n/);
+    const start = lines.findIndex((line) => line.trim() === '## MCP servers');
+    const documented = new Map();
+    if (start >= 0) {
+      for (let index = start + 1; index < lines.length && !lines[index].startsWith('## '); index += 1) {
+        const bullet = lines[index].match(/^- `(qa_[^`]+)` \(source: `[^`]*`\): `([^`]+)`/);
+        if (bullet) documented.set(bullet[1], bullet[2]);
+      }
+    }
+    for (const [name, docCommand] of documented) {
+      const server = servers.get(name);
+      if (!server) {
+        fail(`${readme}: documents MCP server ${name}, but .vibe/config.toml does not define it`);
+        continue;
+      }
+      const expected = `${server.command} ${server.args.join(' ')}`;
+      if (docCommand !== expected) {
+        fail(`${readme}: ${name} command drifted from .vibe/config.toml — doc: "${docCommand}" vs config: "${expected}"`);
+      }
+      counts.mcpDocRefs += 1;
+    }
+    const agentsDir = path.join(pluginDir, 'ai.mistral.vibe', 'agents');
+    if (!fs.existsSync(agentsDir)) continue;
+    const used = new Set();
+    for (const agentFile of walk(agentsDir, (file) => file.endsWith('.toml'))) {
+      const enabled = read(agentFile).match(/^enabled_tools\s*=\s*\[([^\]]*)\]/m)?.[1] || '';
+      for (const match of enabled.matchAll(/"([^"]+)"/g)) {
+        const tool = match[1];
+        if (!tool.includes('qa_')) continue;
+        const serverName = [...servers.keys()].find((name) => tool.includes(name));
+        if (serverName) used.add(serverName);
+      }
+    }
+    if (start < 0 && used.size) {
+      fail(`${readme}: missing ## MCP servers section, but the plugin's agents use ${[...used].join(', ')}`);
+      continue;
+    }
+    for (const name of used) {
+      if (!documented.has(name)) {
+        fail(`${readme}: agents use ${name}, but the ## MCP servers section does not document it`);
+      }
+    }
+  }
+}
+
+// docs/latest-versions.md claims to mirror the versions pinned in this project.
+// Fail when its "W projekcie" column drifts from the real pins in .vibe/config.toml
+// and .github/workflows/validate.yml, or when the Status column contradicts the numbers.
+function checkVersionDocs(servers) {
+  const docPath = path.join(root, 'docs', 'latest-versions.md');
+  if (!fs.existsSync(docPath)) return;
+  const workflowPath = path.join(root, '.github', 'workflows', 'validate.yml');
+  const workflow = fs.existsSync(workflowPath) ? read(workflowPath) : '';
+  const packageVersion = (serverName, prefix) => {
+    const server = servers.get(serverName);
+    const arg = server?.args.find((item) => typeof item === 'string' && item.startsWith(prefix));
+    return arg ? arg.slice(prefix.length) : '';
+  };
+  const actuals = {
+    '@playwright/mcp': packageVersion('qa_playwright', '@playwright/mcp@'),
+    'chrome-devtools-mcp': packageVersion('qa_chrome_devtools', 'chrome-devtools-mcp@'),
+    'Node.js': workflow.match(/node-version:\s*'([^']+)'/)?.[1] || '',
+    k6: workflow.match(/k6-v(\d+\.\d+\.\d+)-linux-amd64\.deb/)?.[1] || '',
+  };
+  const lines = read(docPath).split(/\r?\n/);
+  const start = lines.findIndex((line) => line.includes('co mamy zpinowane'));
+  if (start < 0) {
+    fail(`${docPath}: missing "co mamy zpinowane" section`);
+    return;
+  }
+  const seen = new Set();
+  for (let index = start + 1; index < lines.length && !lines[index].startsWith('## '); index += 1) {
+    const cells = lines[index].split('|').map((cell) => cell.trim()).filter(Boolean);
+    if (cells.length < 4 || cells[0] === 'Narzędzie' || /^-+$/.test(cells[0])) continue;
+    const [tool, inProject, latest, status] = cells;
+    const key = Object.keys(actuals).find((name) => tool.startsWith(name));
+    if (!key) continue;
+    seen.add(key);
+    counts.versionDocRefs += 1;
+    if (inProject !== actuals[key]) {
+      fail(`${docPath}: ${tool} "W projekcie" is ${inProject}, but the actual pin is ${actuals[key]} — update the table`);
+    }
+    if ((inProject === latest) !== status.includes('✅')) {
+      fail(`${docPath}: ${tool} status "${status}" contradicts ${inProject} vs ${latest}`);
+    }
+  }
+  for (const key of Object.keys(actuals)) {
+    if (!seen.has(key)) fail(`${docPath}: missing row for ${key} in the "co mamy zpinowane" table`);
+  }
+}
+
 function parseK6Version(output) {
   // Handles formats like: k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)
   // and older ones like:  k6 v0.50.0 (go1.21.6, linux/amd64)
@@ -911,6 +1011,8 @@ try {
   checkAlwaysOnInvariantParity(skillsByName);
   const agentFiles = checkAgents();
   const mcpServers = checkMcp(agentFiles);
+  checkMcpReadmeDocs(mcpServers);
+  checkVersionDocs(mcpServers);
   checkK6Version();
   checkK6McpSmokeTest(mcpServers);
   checkGeneratedArtifacts();
@@ -930,4 +1032,4 @@ if (errors.length) {
   for (const error of errors) console.error(`- ${error}`);
   process.exit(1);
 }
-console.log(`Validation passed: ${counts.plugins} plugins, ${counts.skills} skills, ${counts.agents} agents, ${counts.rules} rules, ${counts.knowledgeSyncs} knowledge syncs, ${counts.resourceRefs} resource refs, ${counts.hooks} hooks, ${counts.hookSmokeTests} hook smoke tests, ${counts.guides} guides, ${counts.guideRefs} guide refs.`);
+console.log(`Validation passed: ${counts.plugins} plugins, ${counts.skills} skills, ${counts.agents} agents, ${counts.rules} rules, ${counts.knowledgeSyncs} knowledge syncs, ${counts.mcpDocRefs} MCP doc refs, ${counts.versionDocRefs} version doc refs, ${counts.resourceRefs} resource refs, ${counts.hooks} hooks, ${counts.hookSmokeTests} hook smoke tests, ${counts.guides} guides, ${counts.guideRefs} guide refs.`);
