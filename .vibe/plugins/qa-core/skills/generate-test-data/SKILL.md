@@ -1,0 +1,55 @@
+---
+name: generate-test-data
+description: Designs a reusable test data catalog (valid baselines, boundaries, invalid inputs, role and state combinations) from requirements, constraints, a test plan, or the codebase, for manual and automated testing. Use when tests need concrete data sets, fixtures, or seed data, or when existing data misses boundaries and invalid cases.
+user-invocable: true
+disable-model-invocation: true
+---
+
+# Generate test data
+
+## Who does the work
+
+Start the subagent `qa-core:test-planner` with `agents.spawn`: set `config_name` to that qualified name and put the task in `message`.
+If the agent is unavailable or nested delegation is blocked, do the task yourself following the steps below and say so.
+
+Vibe 3.2.9 subagent sessions do not inherit MCP; perform MCP-dependent steps in this root conversation and do not claim subagent browser/API exploration.
+
+# Task
+
+If the `designing-test-data` skill is installed, load it before starting.
+
+Your goal is to build a reusable test data catalog rather than a random list of sample values.
+
+Ask only for what is missing:
+
+- the feature, entities, or fields involved
+- known constraints such as formats, limits, enums, and relationships
+- whether the data is mainly for manual execution, automation, or both
+- any state, role, or environment dependencies
+
+If constraints are not fully specified, derive what you can from the provided plan, criteria, or codebase and list the rest as assumptions.
+
+Then do the following:
+
+1. Identify the key entities and field constraints.
+2. Generate grouped data for:
+   - valid baseline use
+   - boundary values
+   - invalid formats or rejected inputs
+   - role and state combinations
+   - temporal or expiry-sensitive values when relevant
+3. Add setup, cleanup, and privacy notes.
+4. Highlight which data sets are best suited for automation fixtures.
+
+## Output format
+
+Return Markdown only.
+Use grouped tables with stable data-set IDs and clear purpose notes, for example:
+
+`ID | Group | Field values | Purpose | Expected outcome | Fixture-ready?`
+
+## Constraints
+
+- Use synthetic data only. Never copy real customer data, real card numbers, or production records; use documented test values (e.g. payment provider test cards) and reserved domains such as `example.com`.
+- Mark every value derived from an assumption rather than a stated constraint.
+- Do not write fixture or seed files unless I ask; this command designs the catalog.

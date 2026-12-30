@@ -1,0 +1,32 @@
+{
+  "mcpServers": {
+    "k6": {
+      "command": "k6",
+      "args": [
+        "x",
+        "mcp",
+        "--quiet"
+      ]
+    },
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "@playwright/mcp@latest",
+        "--caps",
+        "vision,pdf,devtools,network,storage,config,testing",
+        "--ignore-https-errors",
+        "--timeout-action",
+        "30000",
+        "--timeout-navigation",
+        "180000",
+        "--timeout-settle",
+        "2000",
+        "--image-responses",
+        "allow",
+        "--snapshot-boxes",
+        "--snapshot-mode",
+        "full"
+      ]
+    }
+  }
+}
