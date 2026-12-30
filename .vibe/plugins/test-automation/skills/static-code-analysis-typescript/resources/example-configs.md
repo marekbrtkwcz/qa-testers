@@ -53,7 +53,12 @@ One config file replaces ESLint config + Prettier config + import-sort plugin.
     "format": "biome format --write .",
     "format:check": "biome format .",
     "tsc:check": "tsc --noEmit",
-    "lint-staged": "lint-staged"
+    "lint-staged": "lint-staged",
+    "deps:check": "ncu",
+    "deps:upgrade": "ncu -u && npm install",
+    "deps:upgrade:minor": "ncu -u --target minor && npm install",
+    "deps:upgrade:patch": "ncu -u --target patch && npm install",
+    "deps:upgrade:interactive": "ncu -u -i"
   },
   "engines": { "node": ">=20" },
   "lint-staged": {
@@ -63,9 +68,28 @@ One config file replaces ESLint config + Prettier config + import-sort plugin.
     "@biomejs/biome": "^2.0.0",
     "typescript": "^5.0.0",
     "husky": "^9.0.0",
-    "lint-staged": "^15.0.0"
+    "lint-staged": "^15.0.0",
+    "npm-check-updates": "^23.0.0"
   }
 }
+```
+
+## Dependency updates (npm-check-updates)
+
+```json
+// .ncurc.json — persistent ncu config
+{
+  "target": "minor",
+  "reject": ["nodemon"]
+}
+```
+
+```bash
+npm run deps:check              # list outdated
+npm run deps:upgrade:minor      # safe bumps only
+npm run deps:upgrade            # full upgrade + install
+npm run deps:upgrade:interactive  # pick each one
+ncu -u -f "typescript @types/*"  # only TS-related
 ```
 
 | Script | Purpose | Mutates? | CI? |

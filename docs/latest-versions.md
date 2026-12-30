@@ -5,6 +5,8 @@ Aktualizacja: 2026-12-30. Źródło: npm registry, GitHub releases.
 
 > Zasada projektu: w `.vibe/config.toml` pinujemy dokładne wersje (bez `^`, bez `@latest`). Ta tabela pokazuje co jest aktualne — zanim zrobisz bump, uruchom `node scripts/validate.mjs`.
 
+> Automatyczna aktualizacja bibliotek w projektach TS/JS: użyj `npm-check-updates` (`ncu` 23.x) — skrypty `deps:check` / `deps:upgrade` / `deps:upgrade:minor` w `package.json`, opisane w skillu `static-code-analysis-typescript`.
+
 ## Runtime & język
 
 | Narzędzie | Najnowsza | Uwagi |

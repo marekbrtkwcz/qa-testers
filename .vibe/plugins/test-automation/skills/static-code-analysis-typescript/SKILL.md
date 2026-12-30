@@ -54,6 +54,70 @@ A setup that is:
 
 Baseline files live in `./resources/example-configs.md`.
 
+## Dependency updates with npm-check-updates
+
+Use [`npm-check-updates`](https://www.npmjs.com/package/npm-check-updates) (`ncu`, latest 23.x) to find and apply dependency upgrades in TS/JS projects.
+
+### package.json scripts (add these)
+
+```json
+{
+  "scripts": {
+    "deps:check": "ncu",
+    "deps:upgrade": "ncu -u && npm install",
+    "deps:upgrade:patch": "ncu -u --target patch && npm install",
+    "deps:upgrade:minor": "ncu -u --target minor && npm install",
+    "deps:upgrade:interactive": "ncu -u -i",
+    "deps:upgrade:filter": "ncu -u -f"
+  }
+}
+```
+
+| Script | What it does |
+| --- | --- |
+| `deps:check` | Lists outdated packages (non-mutating, safe for CI) |
+| `deps:upgrade` | Upgrades everything to latest within semver range, then installs |
+| `deps:upgrade:patch` / `:minor` | Only patch/minor bumps (safer) |
+| `deps:upgrade:interactive` | Interactive picker — choose each upgrade one by one |
+| `deps:upgrade:filter` | Upgrade only specific packages: `npm run deps:upgrade:filter -- typescript @types/node` |
+
+### Workflow
+
+1. `npm run deps:check` — see what's outdated and by how much (patch/minor/major color-coded).
+2. Prefer incremental upgrades: `npm run deps:upgrade:minor` first, run tests, then `deps:upgrade` for majors.
+3. For major bumps, go one at a time: `ncu -u -f react && npm install && npm run check:ci && npm test` — catches breaking changes early.
+4. Commit `package.json` + `package-lock.json` together in a dedicated "chore(deps): bump X" commit.
+
+### Advanced options
+
+```bash
+ncu -u --reject "nodemon"              # exclude a package
+ncu -u -f "/^@types\/.*/"              # only @types/* packages
+ncu -u --target newest                  # include pre-releases
+ncu --format group                      # group by dependency type (deps vs devDeps)
+ncu --packageFile packages/app/package.json  # monorepo: target specific package
+```
+
+### Persistent config (`.ncurc.json`)
+
+```json
+{
+  "target": "minor",
+  "reject": ["nodemon", "webpack"],
+  "filterResults": true
+}
+```
+
+### CI gate (fail when deps are outdated)
+
+```yaml
+- name: Check for outdated dependencies
+  run: npx npm-check-updates --target patch
+  # exits non-zero if patch updates are available
+```
+
+Or as a weekly scheduled workflow that opens a PR with upgrades (Dependabot alternative).
+
 ## Procedure
 
 ### 1. Inspect the existing setup
