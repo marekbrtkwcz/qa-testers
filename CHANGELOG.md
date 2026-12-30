@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `docs/latest-versions.md`: reference table of the newest stable versions of key JS/TS tools as of 2026-12-30 (Node.js 26.15.1, TypeScript 7.1.2, Biome 2.6.12, Playwright 1.65.2 / MCP 0.0.88, Vitest 5.1.2, k6 2.4.0, chrome-devtools-mcp 1.17.0, React 19.3.1, Next.js 16.5.3, zod 4.6.7, etc.) with a status check against versions pinned in this project.
 - Biome as the only linter/formatter for TS/JS projects: `static-code-analysis-typescript` skill rewritten to Biome-only — `biome.json` (linter + formatter + organizeImports in one file), `package.json` scripts (`check`/`check:ci`/`lint`/`format`/`tsc:check`), Husky + lint-staged wiring, VS Code settings, CI quality gate. `resources/example-configs.md` now Biome-only with a migration section (`biome migrate eslint/prettier`); `resources/import-sorting.md` removed (Biome's built-in `organizeImports` replaces all import-sort plugins); `resources/troubleshooting.md` rewritten for Biome. ESLint/Prettier remain only as migration references.
 - k6 hardening across the project:
   - `qa_k6` MCP server now starts with `--preload` (`.vibe/config.toml`) so the k6 documentation bundles are available from the first query.

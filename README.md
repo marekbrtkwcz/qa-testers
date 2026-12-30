@@ -122,3 +122,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution workflow and the ski
 ## Vibe compatibility
 
 Notes on how this project behaves on Vibe 3.2.9 (subagent MCP limits, hook runtime requirements) live in [docs/vibe-compat.md](docs/vibe-compat.md).
+
+## Latest library versions
+
+A reference table of the newest stable versions of key JS/TS tools and libraries (Node.js, TypeScript, Biome, Playwright, Vitest, k6, etc.) as of 2026-12-30 lives in [docs/latest-versions.md](docs/latest-versions.md). Use it when bumping pinned versions in `.vibe/config.toml` or CI.
