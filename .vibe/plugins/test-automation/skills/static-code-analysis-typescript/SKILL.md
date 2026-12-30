@@ -28,7 +28,8 @@ It is designed for repositories that use or should use:
 Use this skill when the user asks things like:
 
 - "set up static analysis for TypeScript"
-- "add ESLint / typescript-eslint / Prettier"
+- "add ESLint / typescript-eslint / Prettier — or Biome for new projects"
+- "choose between Biome and ESLint+Prettier for a new TS project"
 - "review our lint, tsc, husky, or lint-staged setup"
 - "fix package.json scripts for code quality"
 - "prepare CI checks for linting and type checking"
@@ -67,6 +68,90 @@ A strong baseline should usually include:
 - a CI quality gate (integrated into an existing workflow when one exists)
 
 Concrete baseline files (eslint.config.mjs, package.json scripts, tsconfig, Prettier, Husky, VS Code settings, CI workflows) live in `./resources/example-configs.md`.
+
+## Alternative: Biome (recommended default for new projects)
+
+[Biome](https://biomejs.dev/) is a single Rust-based binary that replaces **both ESLint and Prettier** — linter, formatter, and import sorter in one tool with one config file (`biome.json`). For **new** TypeScript/JavaScript projects, Biome is the recommended default:
+
+| Feature | Biome (2026) | ESLint + Prettier |
+| --- | --- | --- |
+| Speed | 10–100x faster (Rust vs Node) | Baseline |
+| Tools to install | 1 (`@biomejs/biome`) | 2+ (eslint, prettier, plugins) |
+| Config files | 1 (`biome.json`) | 2+ (eslint.config, .prettierrc, …) |
+| TypeScript support | Native, type-aware without tsc | Via `typescript-eslint` |
+| Formatter | ~97% Prettier-compatible output | Prettier |
+| Import sorting | Built-in (`organizeImports`) | Via plugin |
+| Plugin ecosystem | Growing, covers ~75–85% of common rules | Vast, mature |
+
+### When to choose Biome
+
+- **New projects** — zero-config start, one dependency, one config file, dramatically faster CI and pre-commit hooks.
+- Projects where the built-in rule set covers your needs (most common TS/JS rules, nursery rules for React, a11y, security).
+- Teams that want a single `biome check` command for lint + format + imports.
+
+### When to stay with ESLint + Prettier
+
+- Mature codebases with established ESLint configs and niche plugins (framework-specific, security, custom rules).
+- Projects needing deep type-aware linting that requires the TypeScript compiler (some `typescript-eslint` rules).
+- Hybrid approach: Biome for formatting + most linting, slim ESLint config only for rules Biome lacks.
+
+### Biome quick setup
+
+```bash
+npm install -D @biomejs/biome
+npx biome init   # creates biome.json
+```
+
+```jsonc
+// biome.json — recommended baseline for TS projects
+{
+  "$schema": "https://biomejs.dev/schemas/2.0.0/schema.json",
+  "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2 },
+  "linter": { "enabled": true, "rules": { "recommended": true } },
+  "javascript": { "formatter": { "semicolons": "always", "quoteStyle": "single" } },
+  "organizeImports": { "enabled": true }
+}
+```
+
+```json
+// package.json scripts
+{
+  "scripts": {
+    "check": "biome check --write .",
+    "check:ci": "biome check .",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "tsc:check": "tsc --noEmit"
+  }
+}
+```
+
+```bash
+# Verify
+npx biome check .          # lint + format + imports, non-mutating
+npx biome check --write .  # fix mode for local
+```
+
+### Migrating from ESLint + Prettier to Biome
+
+```bash
+npx @biomejs/biome migrate eslint   # generates biome.json from eslint config
+npx @biomejs/biome migrate prettier # merges prettier settings
+```
+
+Then remove `eslint`, `prettier`, and related plugins from `devDependencies`, update `package.json` scripts, and update Husky/lint-staged to call `biome` instead. Run `biome check --write .` once to normalize the whole repo, review the diff, and commit separately.
+
+### lint-staged with Biome
+
+```json
+// package.json
+{
+  "lint-staged": {
+    "*.{ts,tsx,js,jsx,mjs,cjs,json}": ["biome check --write --no-errors-on-unmatched"]
+  }
+}
+```
 
 ## Procedure
 
@@ -268,6 +353,18 @@ If verification hits unexpected behavior, consult `./resources/troubleshooting.m
 ## Quick Setup from Scratch
 
 For setting up a new Playwright + TypeScript project with full static analysis:
+
+**Option A — Biome (recommended for new projects, one tool):**
+
+```bash
+npm init -y
+npm install -D @playwright/test typescript @biomejs/biome
+npx biome init
+# edit biome.json (see Biome section above), add scripts to package.json
+npm run check:ci && npm run tsc:check
+```
+
+**Option B — ESLint + Prettier (mature ecosystem, niche plugins):**
 
 ```bash
 # 1. Initialize and install core dependencies

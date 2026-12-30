@@ -4,6 +4,60 @@ Practical baseline snippets for Node.js + TypeScript repositories (Playwright-fl
 
 > Version note: install the latest stable versions of all tools (`npm install -D <package>`), and pin them via `package-lock.json`. Any version numbers shown here are illustrative, not recommendations.
 
+## Example `biome.json` (recommended default for new projects)
+
+Single-tool replacement for ESLint + Prettier + import sorting. One binary, one config file.
+
+```jsonc
+{
+  "$schema": "https://biomejs.dev/schemas/2.0.0/schema.json",
+  "files": {
+    "includes": ["**", "!package-lock.json", "!playwright-report/**", "!test-results/**", "!dist/**"]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "recommended": true,
+      "suspicious": { "noExplicitAny": "warn" },
+      "style": { "useConst": "error" }
+    }
+  },
+  "javascript": {
+    "formatter": {
+      "semicolons": "always",
+      "quoteStyle": "single",
+      "trailingCommas": "all"
+    }
+  },
+  "organizeImports": { "enabled": true },
+  "assist": { "enabled": true, "actions": { "source": { "organizeImports": "on" } } }
+}
+```
+
+```json
+// package.json scripts for Biome
+{
+  "scripts": {
+    "check": "biome check --write .",
+    "check:ci": "biome check .",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "tsc:check": "tsc --noEmit",
+    "lint-staged": "lint-staged"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,jsx,mjs,cjs,json}": ["biome check --write --no-errors-on-unmatched"]
+  }
+}
+```
+
 ## Example `eslint.config.mjs`
 
 This example shows:
