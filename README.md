@@ -43,7 +43,7 @@ qa-testers/
 ## Included
 
 - 13 native Vibe plugins.
-- 98 skill entry points, 45 native subagents, and 15 knowledge entries.
+- 98 skill entry points, 47 native subagents, and 15 knowledge entries.
 - Shared Playwright, k6, and Chrome DevTools MCP configuration in `.vibe/config.toml`.
 
 ## Validation

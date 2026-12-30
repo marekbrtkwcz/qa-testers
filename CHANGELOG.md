@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Two new subagents in `non-functional-testing`: `performance-engineer` (k6-based load/stress/spike/soak testing via `qa_k6`) and `security-auditor` (OWASP-informed security testing via `qa_chrome_devtools` and `qa_playwright` — authorization gate, IDOR/access-control matrix, session behaviour, security headers, disclosure-path reporting). Agent count: 45 → 47.
 - `CONTRIBUTING.md` with the contribution workflow and the naming convention for skills: an imperative name (e.g. `fix-tests`) is a user-invocable command (`disable-model-invocation: true`) that delegates to its gerund counterpart; a gerund name (e.g. `fixing-tests`) is the model-invocable source skill holding `resources/` and the actual instructions.
 - `.editorconfig` enforcing UTF-8, LF line endings, 2-space indentation, and final newlines (Markdown keeps trailing double spaces as hard line breaks).
 - `CHANGELOG.md` (this file) and `docs/skills-index.md`, a table of all 98 skills generated from their frontmatter.

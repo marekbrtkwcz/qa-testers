@@ -1,6 +1,6 @@
 # Mistral Vibe project plugins
 
-13 hand-maintained plugins: 98 skill entry points (56 source skills, 38 commands, 4 pack orchestrators), 45 native subagents and 15 knowledge entries.
+13 hand-maintained plugins: 98 skill entry points (56 source skills, 38 commands, 4 pack orchestrators), 47 native subagents and 15 knowledge entries.
 
 ## Source of truth
 
