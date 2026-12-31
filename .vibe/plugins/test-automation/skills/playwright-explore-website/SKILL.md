@@ -48,7 +48,7 @@ Issues or surprises: …
 ## Not explored
 ```
 
-`.qa/proposed-test-cases.md`: per flow, a table `ID | Flow | Title | Steps | Expected result | Priority | Automate?`, with stable IDs (e.g. `LOGIN-01`) so the cases can feed the `test-generator` or `playwright-generate-test` commands.
+`.qa/proposed-test-cases.md`: per flow, a table `ID | Flow | Title | Steps | Expected result | Priority | Automate?`, with stable IDs (e.g. `LOGIN-01`) so the cases can feed the `test-generator` or `playwright-generate-test` commands. To write the specs themselves with the full convention set (locators, waits, fixtures, auth state), use the `writing-e2e-tests` skill.
 
 ## Guardrails
 

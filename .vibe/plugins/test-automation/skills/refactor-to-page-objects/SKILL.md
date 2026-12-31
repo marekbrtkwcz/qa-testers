@@ -30,6 +30,7 @@ If no scope is provided, ask for it and stop until you have it. If the scope has
    - methods describe user intent (`submitOrder()`, not `clickButton()`)
    - navigation methods return the next page object
    - expose locators or state getters so tests can assert; assertions stay in the tests
+   - conventions: the `page-objects` rule set for the objects themselves, and the `writing-e2e-tests` skill for how specs consume them
 4. **Refactor one spec at a time**, wiring page objects through the project's fixture mechanism when there is one (e.g. Playwright `test.extend`).
 5. **Verify after each spec**: rerun it and compare with the baseline. The same tests must pass, with the same number of assertions. If a spec does not match after 2 attempts, revert that spec and list it with the reason.
 6. **Run the whole scope** once more at the end and compare with the baseline.

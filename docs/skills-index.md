@@ -1,6 +1,6 @@
 # Skills Index
 
-All 98 skills shipped in this project, one row per `SKILL.md` under `.vibe/plugins/`,
+All 99 skills shipped in this project, one row per `SKILL.md` under `.vibe/plugins/`,
 generated from the skill frontmatter and sorted by plugin, then skill name.
 
 ## Command vs. skill convention
@@ -17,7 +17,7 @@ The **Type** column comes from `disable-model-invocation` in the frontmatter:
 
 The **Description** column is the first sentence of the frontmatter `description`.
 
-Counts: 42 commands, 56 skills, 11 plugins with skills.
+Counts: 42 commands, 57 skills, 11 plugins with skills.
 
 | Plugin | Skill | Type | Description |
 | --- | --- | --- | --- |
@@ -115,6 +115,7 @@ Counts: 42 commands, 56 skills, 11 plugins with skills.
 | test-automation | test-driven-development-quick | skill | Runs the red-green-refactor loop with a compact rule set for one small behavior or bug fix. |
 | test-automation | test-generator | command | Generates automated tests for the cases in a written test plan file, in the project's existing framework and conventions, runs them, and reports which pass, which fail, and which could not run. |
 | test-automation | unslop-tests | skill | Cuts AI tells from test code: tests that pass without proving anything, tautological assertions, mock-only tests, hardcoded waits, coverage theater, vague names, swallowed errors, retries used as fixes. |
+| test-automation | writing-e2e-tests | skill | Writes and reviews end-to-end UI tests with Playwright Test and TypeScript: user-journey specs that seed state through the API or fixtures, drive the flow through the UI with role-based locators and web-first assertions, and prove they can fail. |
 | test-automation | writing-unit-tests | skill | Writes and reviews focused, deterministic unit tests that verify behavior through public interfaces instead of implementation details. |
 | test-automation | writing-unit-tests-quick | skill | Writes a few solid unit tests with a compact set of rules for structure, assertions, determinism, and edge cases. |
 | ui-api-automation | ui-api-automation | command | Explores an application (frontend through Playwright MCP, backend through its OpenAPI spec), plans coverage, implements UI and API tests, reviews them and runs them to a verified result. |

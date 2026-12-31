@@ -30,6 +30,7 @@ Generate automated tests for the test cases in <testPlanPath>.
 - Each test is independent and sets up its own state and data.
 - Assertions check the expected result stated in the plan, not just navigation.
 - Use the framework's waiting and assertion mechanisms; in Playwright, user-facing locators (`getByRole`, `getByLabel`, `getByTestId` as fallback) and web-first assertions (`await expect(locator).toBeVisible()`), never `waitForTimeout` or sleeps.
+- For Playwright UI specs, the full convention set (locators, waits, fixtures, auth state, runner config) is the `writing-e2e-tests` skill, which defers to the `e2e-playwright`, `page-objects`, and `playwright-typescript` rule sets.
 - No hardcoded credentials or environment URLs: use existing config (`baseURL`, `storageState`) or environment variables.
 - Put the plan's case ID in each test title (e.g. `test('CHK-003 rejects an expired card', …)`) for traceability.
 - When the plan's expected result is ambiguous, write the test for the clear part and list the question; do not invent the rule.

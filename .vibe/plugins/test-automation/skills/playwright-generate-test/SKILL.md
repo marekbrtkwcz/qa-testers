@@ -33,6 +33,7 @@ If no scenario is provided, or it does not say what outcome to check, ask for it
    - group steps with `test.step()` so the report reads like the scenario
    - tags in the title (`@smoke`, `@regression`) only if the project uses them
    - no hardcoded credentials or secrets: environment variables or existing fixtures
+   - the full convention set (locator priority, web-first waits, fixtures, auth state, runner config) comes from the `writing-e2e-tests` skill, which defers to the `e2e-playwright`, `page-objects`, and `playwright-typescript` rule sets
 5. **Save** the spec in the project's test folder (the `testDir` from the config, or `tests/` if none), named after the feature, e.g. `tests/cart/add-to-cart.spec.ts`.
 6. **Run it** (`npx playwright test <file>`). If it fails, fix the test and rerun, up to 3 attempts. If it still fails, or the failure looks like an app defect, stop and report the error and your diagnosis instead of bending the test to pass.
 

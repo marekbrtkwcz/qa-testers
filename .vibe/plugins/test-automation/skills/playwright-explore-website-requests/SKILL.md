@@ -53,7 +53,7 @@ Observed: …
 ## Not explored
 ```
 
-End with the endpoints that look like the best candidates for API tests or for `page.route` mocks in UI tests.
+End with the endpoints that look like the best candidates for API tests or for `page.route` mocks in UI tests. For writing the UI specs that consume these mocks use the `writing-e2e-tests` skill; for the API tests themselves use `api-playwright-test-developer`.
 
 ## Guardrails
 
