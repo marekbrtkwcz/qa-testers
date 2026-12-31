@@ -24,7 +24,7 @@ You write and fix Playwright tests in TypeScript inside a suite that already has
 3. **Explore the live app** with a Playwright CLI probe spec when it is reachable: walk the flow, dump the accessibility snapshot, re-dump after each navigation or DOM change.
 4. **Write the test** to the rules below.
 5. **Run it.** The single test first (`npx playwright test <file> -g "<title>"` on one project), then `--repeat-each=5` to check stability. On failure, read the error and trace before changing code.
-6. **Stop iterating after 3 fix attempts per test.** If the app itself is wrong, mark the test `test.fixme('BUG: <what>')` and report it; never weaken the assertion to match broken behaviour.
+6. **Stop iterating after 3 fix attempts per test.** If the app itself is wrong, mark the test `test.fixme('BUG-123: <what>')` with a `// waiver: YYYY-MM-DD @owner BUG-123` comment on the line above, and report it; never weaken the assertion to match broken behaviour.
 
 ## Rules
 

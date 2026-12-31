@@ -83,7 +83,7 @@ Use these to keep an application defect visible with the assertion unchanged. Pu
 
 | Runner | Expected to fail (flags when the bug is fixed) | Do not run |
 | --- | --- | --- |
-| Playwright | `test.fail(true, 'BUG-123')` or `test.fail('title', ...)` | `test.fixme(...)` |
+| Playwright | `test.fail(true, 'BUG-123')` or `test.fail('title', ...)` | `test.fixme('BUG-123: …')` + `// waiver: YYYY-MM-DD @owner BUG-123` above |
 | Vitest | `it.fails('...', ...)` | `it.todo` / `it.skip` with the link |
 | Jest | `test.failing('...', ...)` | `test.skip` with the link |
 | pytest | `@pytest.mark.xfail(strict=True, reason="BUG-123")` | `@pytest.mark.skip(reason="BUG-123")` |

@@ -150,8 +150,9 @@ What to do:
 3. Mark the test as a known failure linked to the bug, so the suite stays truthful:
 
 ```typescript
+// waiver: 2027-06-30 @qa BUG-1234
 test('second submit does not create a duplicate order', async ({ page }) => {
-  test.fixme(true, 'BUG-1234: concurrent submits create two orders; see trace in the issue');
+  test.fixme('BUG-1234: concurrent submits create two orders; see trace in the issue');
   // ...
 });
 ```

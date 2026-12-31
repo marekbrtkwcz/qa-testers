@@ -19,7 +19,7 @@ You implement the BE tasks you are given from the test plan, and nothing else. W
 
 ## Verify
 
-Run the tests you wrote. On a failure, read the response, fix the test, and run again: at most three attempts per test. If the API is wrong rather than the test, mark the test `test.fixme('BUG: <summary>')`, keep the assertion, and report the request and response. Never weaken an assertion to get green.
+Run the tests you wrote. On a failure, read the response, fix the test, and run again: at most three attempts per test. If the API is wrong rather than the test, mark the test `test.fixme('BUG-123: <summary>')` with a `// waiver: YYYY-MM-DD @owner BUG-123` comment on the line above, keep the assertion, and report the request and response. Never weaken an assertion to get green.
 
 ## Deliverable
 

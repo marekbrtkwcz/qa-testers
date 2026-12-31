@@ -97,7 +97,7 @@ Test the top hypothesis with one probe: a breakpoint or `--debug` session first,
 
 | Class | Resolution |
 | --- | --- |
-| **Application defect** | Write a bug report with `reporting-bugs`, attaching the minimised repro and the trace. If the fix is in scope, fix the app and watch the unchanged test go green. If not, leave the assertion as it is and mark the test `test.fail()` (or the runner's equivalent) with the bug link, or `test.fixme()` when running it is unsafe or slow. |
+| **Application defect** | Write a bug report with `reporting-bugs`, attaching the minimised repro and the trace. If the fix is in scope, fix the app and watch the unchanged test go green. If not, leave the assertion as it is and mark the test `test.fail('BUG-123: …')` with the bug link, or `test.fixme('BUG-123: …')` with a `// waiver: YYYY-MM-DD @owner BUG-123` comment on the line above (the one format `test-slop-guard` accepts) when running it is unsafe or slow. |
 | **Test bug** | Fix the test at the cause: the locator, the await, the setup. If the expectation is outdated, cite the requirement or change that made the new value correct. Then prove the fixed test still goes red when the behaviour it covers breaks (`./resources/feedback-loops.md`, "Prove the test can still fail"). |
 | **Environment / config** | Pin the variable in config or the CI job (image, `TZ`, locale, versions, resources), not in the test body. |
 | **Test data** | Make the test create the data it needs and clean it up, unique per test or worker. |

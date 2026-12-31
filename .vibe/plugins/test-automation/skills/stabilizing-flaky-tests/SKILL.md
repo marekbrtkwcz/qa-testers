@@ -81,7 +81,7 @@ Keep each fix minimal and aimed at the class:
 - **Data**: generate unique values per test (`testInfo.workerIndex` plus a unique suffix); create the data the test needs through the API and delete it in teardown; under sharding, include the shard identity because worker indices repeat across shards.
 - **Environment**: pin it in config, not in the test body.
 - **External**: stub it and add a drift guard, via `mocking-network-and-time`.
-- **Application race**: report it (see `reporting-bugs`), and mark the test `test.fail()` or `test.fixme()` with the bug link so the suite tells the truth about the product.
+- **Application race**: report it (see `reporting-bugs`), and mark the test `test.fail('BUG-123: …')` or `test.fixme('BUG-123: …')` with a `// waiver: YYYY-MM-DD @owner BUG-123` comment on the line above so the suite tells the truth about the product.
 
 The fix makes the test wait for, isolate, or pin the thing the class names; a raised global timeout, an added retry, a loosened assertion, or forced serial mode makes it pass without doing that. If serial mode is genuinely the design (a test that is one workflow split into steps), say so in a comment and in the record.
 
@@ -104,7 +104,7 @@ When a fix is out of reach today, quarantine visibly rather than retrying silent
 - an owner (a person, not a team alias)
 - a tracking issue with the Phase 2 diagnosis and the evidence so far
 - an expiry date, by default 30 days, after which the test is fixed or deleted with its coverage loss stated
-- a mechanism that keeps it visible: a `@quarantine` tag excluded from the blocking job and run in a non-blocking job, or `test.fixme` with the issue link
+- a mechanism that keeps it visible: a `@quarantine` tag excluded from the blocking job and run in a non-blocking job, or `test.fixme('BUG-123: …')` with a waiver comment above (the one accepted format)
 
 Keep the flaky test in the suite, quarantined; deleting it to get green removes the evidence that the behaviour was ever covered.
 

@@ -1342,6 +1342,22 @@ function checkHookSmokeTests(skillsByName, registrations) {
     });
   });
 
+  checkHookCase('test-slop-guard accepts the canonical BUG waiver format', () => {
+    withTempDir((dir) => {
+      const testFile = path.join(dir, 'tests', 'orders.spec.ts');
+      fs.mkdirSync(path.dirname(testFile), { recursive: true });
+      fs.writeFileSync(testFile, [
+        '// waiver: 2027-06-30 @qa BUG-1234',
+        "test.fixme('BUG-1234: concurrent submits create two orders');",
+        "test.fixme('BUG: no waiver, must be flagged');",
+      ].join('\n'));
+      const out = runHook(testSlopHook, { cwd: dir, tool_name: 'write_file', tool_input: { file_path: testFile } }, { TEST_SLOP_GUARD_TODAY: '2026-12-31' });
+      const parsed = JSON.parse(out);
+      assert.match(parsed.hook_specific_output.additional_context, /orders\.spec\.ts:3/);
+      assert.equal(parsed.hook_specific_output.additional_context.includes('orders.spec.ts:2'), false);
+    });
+  });
+
   checkHookCase('test-slop-guard ignores non-test paths like src/latest/index.ts', () => {
     withTempDir((dir) => {
       const srcFile = path.join(dir, 'src', 'latest', 'index.ts');

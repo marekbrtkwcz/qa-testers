@@ -21,7 +21,7 @@ Pick this pack when you want the full loop with a review and a verification stag
 2. **Plan.** The plan is written to `.ai-outputs/`, and the orchestrator shows you the P0 list and task split before any code is written.
 3. **Implement** (FE and BE in parallel). Each implementer runs its own tests, with at most three fix attempts per test.
 4. **Review.** Must-fix findings go back to the implementer once.
-5. **Verify.** Test-code failures go back to the implementer, at most twice. Application bugs are marked `test.fixme('BUG: …')` with evidence, never hidden by a weaker assertion.
+5. **Verify.** Test-code failures go back to the implementer, at most twice. Application bugs are marked in the one waiver format — `// waiver: YYYY-MM-DD @owner BUG-123` above `test.fixme('BUG-123: …')` — with evidence, never hidden by a weaker assertion.
 6. **Summary**: scope, changed files, how to run, results, open findings, next steps.
 
 The orchestrator stops and asks when the app URL, the spec, credentials or the scope are missing, and stops and reports when an explorer hits a blocker or tests still fail after two fix rounds. Ask for UI only or API only and the other side is skipped.

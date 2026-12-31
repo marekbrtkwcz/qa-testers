@@ -25,7 +25,7 @@ Intent, not implementation. "Clicks the submit button" is not an intent; "an ord
 - [ ] They pass **three consecutive runs** with no changes between them
 - [ ] They pass on CI, not only locally
 - [ ] They pass under the suite's normal parallelism, not with `workers: 1`
-- [ ] No `test.skip`, `test.fixme`, or `test.only` left behind
+- [ ] No unwaived `test.skip`/`test.fixme`/`test.only` left behind (each needs `// waiver: YYYY-MM-DD @owner ISSUE` on the line above)
 
 ```bash
 npx playwright test tests/e2e/checkout --repeat-each=3

@@ -53,7 +53,7 @@ One intent per test, each mapped to a test-plan item. Tags come only from the se
 
 - After each change, run the affected specs.
 - Before finishing, run the full existing suite (`npx playwright test` or the repo's script). If a pre-existing test fails, stop, find out whether your change caused it, and fix the regression before continuing.
-- Cap fix attempts at 3 per failing test. A failure caused by an application bug gets `test.fixme('BUG: ...')` and an entry in the plan, never a weakened assertion.
+- Cap fix attempts at 3 per failing test. A failure caused by an application bug gets `test.fixme('BUG-123: ...')` plus a `// waiver: YYYY-MM-DD @owner BUG-123` comment above, and an entry in the plan, never a weakened assertion.
 
 ### 7. Validate
 

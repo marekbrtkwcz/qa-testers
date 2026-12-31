@@ -40,7 +40,7 @@ Generate automated tests for the test cases in <testPlanPath>.
 Run the generated tests. For each failure, decide whether it is a test bug or an app defect:
 
 - test bug: fix and rerun, up to 3 attempts per test
-- app defect, or still failing after 3 attempts: leave the test failing (or mark it with the framework's `fixme` annotation and a comment naming the defect, if I agree) and report it
+- app defect, or still failing after 3 attempts: leave the test failing (or mark it `fixme('BUG-123: …')` with a `// waiver: YYYY-MM-DD @owner BUG-123` comment on the line above, if I agree) and report it
 
 ## Output
 

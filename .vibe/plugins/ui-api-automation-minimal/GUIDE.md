@@ -17,7 +17,7 @@ Pick this pack for a first batch of tests or a project without a test framework.
 1. **Explore**: the root performs UI exploration through `qa_playwright`; the minimal explorer handles the OpenAPI spec when API is in scope. Summaries and Handoff Packets go to `.ai-outputs/`.
 2. **Plan**: the plan goes to `.ai-outputs/`; the orchestrator shows you the P0 list before any code is written.
 3. **Set up** (only if needed).
-4. **Implement**: UI and API tasks in parallel runs. The coder makes at most three fix attempts per test and marks application bugs `test.fixme('BUG: …')` instead of weakening assertions.
+4. **Implement**: UI and API tasks in parallel runs. The coder makes at most three fix attempts per test and marks application bugs in the one waiver format — `// waiver: YYYY-MM-DD @owner BUG-123` above `test.fixme('BUG-123: …')` — instead of weakening assertions.
 5. **Summary**: a new `.ai-outputs/AUTOMATION_SUMMARY-<timestamp>.md` per run; earlier ones are kept.
 
 The orchestrator stops and asks when the app URL, the spec, credentials or the scope are missing, and stops and reports when an agent hits a blocker.

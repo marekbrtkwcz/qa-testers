@@ -32,7 +32,7 @@ Add tests in small batches grouped by tag or resource, so each batch can be revi
 ## Guardrails
 
 - Stay inside test and test-support directories. Ask before changing CI, runner config, folder structure, or adding dependencies.
-- Never weaken an assertion, add a retry, or delete a test to make the suite pass; a real API defect gets a skipped/`fixme` test with the reason and a report entry.
+- Never weaken an assertion, add a retry, or delete a test to make the suite pass; a real API defect gets a `fixme` test in the waiver format — `// waiver: YYYY-MM-DD @owner BUG-123` above `test.fixme('BUG-123: …')` — plus a report entry.
 - Secrets come from the repo's env/secrets mechanism, never from literals; mask them in logs.
 - Production data or production credentials need explicit approval before any run.
 

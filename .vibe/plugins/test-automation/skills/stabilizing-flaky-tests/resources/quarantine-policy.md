@@ -56,8 +56,9 @@ The non-blocking job must show its result where people look: a visible amber che
 Use when running the test is harmful (it corrupts shared data, or takes minutes to time out).
 
 ```typescript
+// waiver: 2026-11-30 @j.kowalska QA-418
 test('exports the monthly report', async ({ page }) => {
-  test.fixme(true, 'QA-418 owner=j.kowalska expires=2026-11-30: export job collides with nightly import');
+  test.fixme('QA-418: export job collides with nightly import');
   // ...
 });
 ```
