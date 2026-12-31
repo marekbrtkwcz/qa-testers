@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `api-playwright-test-developer` gained a `resources/` set (it was the only 191-line source skill with none): `auth-token-caching.md`, `fixture-teardown.md`, `schema-validation.md`, `data-driven-tables.md`, `hybrid-api-ui-seeding.md`, linked from a new Resource Map in the SKILL.md.
 - `evals/activation-collisions.cases.jsonl` grew from 6 to 10 collision cases: code-review vs code-review-advanced, writing-unit-tests vs writing-unit-tests-quick, test-driven-development vs test-driven-development-quick, testing-api-contracts vs api-playwright-test-developer.
+- `scripts/validate.mjs` gained `checkSkillTriggerCollisions()`: an advisory (non-blocking) report listing model-invocable skill pairs whose descriptions share rare trigger vocabulary without naming each other — the automated version of the manual collision analysis (31 pairs currently reported, top 10 printed, counted in the summary line). Being a heuristic it reports instead of failing, so new overlaps surface in CI logs when skills are added or reworded; verified with a tamper test (identical rare sentence injected into two unrelated descriptions → the pair is reported first; restored → gone). The optional upstream-residue check was deliberately skipped: the `src/` references in authoring skills are intentional multi-host documentation (audit claim 1C was disproven), so an allowlist would only rot.
 
 ## [0.3.0] - 2026-12-31
 
