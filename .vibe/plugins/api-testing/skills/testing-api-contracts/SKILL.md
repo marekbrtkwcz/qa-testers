@@ -137,6 +137,8 @@ Use `./resources/contract-report-template.md`. A useful report contains:
 - `assessing-release-readiness` - when a breaking change feeds a go/no-go decision
 - `documenting-test-suites` - when the spec gaps found here need writing up
 - `testing-non-rest-apis` - for functional testing of GraphQL/gRPC/WebSocket/webhook APIs; GraphQL SDL shape checks stay here
+- `testing-application-security` - undocumented response fields are a data-exposure path; its Phase 5 checks them systematically
+- `testing-llm-guardrails` - reuses these schema-validation techniques for model output contracts
 
 ## Definition of Done
 

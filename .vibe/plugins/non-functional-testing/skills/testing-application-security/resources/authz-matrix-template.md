@@ -44,7 +44,13 @@ A UI check proves the UI hides something. Access control lives on the server.
 ```ts
 import { test, expect, request } from '@playwright/test';
 
-// tokens: actor -> Bearer token for the synthetic accounts listed under "Test accounts" below.
+// Placeholder tokens - replace with Bearer tokens for the synthetic accounts listed under "Test accounts" below.
+const tokens: Record<string, string> = {
+  userA: 'SYNTHETIC_TOKEN_USER_A',
+  userB: 'SYNTHETIC_TOKEN_USER_B',
+  admin: 'SYNTHETIC_TOKEN_ADMIN',
+};
+
 const CASES = [
   { path: '/api/orders/ORDER_A', method: 'get',   actor: 'userB',  expected: 403 },
   { path: '/api/orders/ORDER_A', method: 'patch', actor: 'userB',  expected: 403 },

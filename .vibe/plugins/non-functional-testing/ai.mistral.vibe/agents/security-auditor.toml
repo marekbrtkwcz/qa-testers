@@ -49,9 +49,11 @@ If any line is missing, stop and get it. A missing authorization line is a block
 
 Every **role** against every **protected resource**, expected vs observed:
 
-| Endpoint | Anonymous | User A | User B (other tenant) | Admin |
-| --- | --- | --- | --- | --- |
-| `GET /api/orders/{A's id}` | 401 | **200** | 403 | 200 |
+| Endpoint | Method | Anonymous | User A | User B (same tenant) | Tenant-2 user | Admin |
+| --- | --- | --- | --- | --- | --- | --- |
+| `/api/orders/{A's id}` | GET | 401 | **200** | 403 | 403 | **200** |
+| `/api/orders/{A's id}` | PATCH | 401 | **200** | 403 | 403 | **200** |
+| `/api/admin/users` | GET | 401 | 403 | 403 | 403 | **200** |
 
 Bold = expected allow. Every other cell is a deny that must be verified at the API, bypassing the UI. Cases that produce findings:
 
@@ -143,9 +145,9 @@ State the stopping point explicitly: "Confirmed user A can read user B's order; 
 
 ### Authorization matrix results
 
-| Endpoint | Anonymous | User | Other tenant | Admin | Finding? |
-|----------|-----------|------|--------------|-------|----------|
-| GET /api/orders/{id} | 401 | 200 | 200 (IDOR) | 200 | YES |
+| Endpoint | Method | Anonymous | User A | Tenant-2 user | Admin | Finding? |
+|----------|--------|-----------|--------|--------------|-------|----------|
+| /api/orders/{id} | GET | 401 | 200 | 200 (IDOR) | 200 | YES |
 
 Bold is reserved for expected allows, as in the skill; findings are marked in the Finding? column.
 
