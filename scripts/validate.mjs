@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pluginRoot = path.join(root, '.vibe', 'plugins');
 const errors = [];
-const counts = { plugins: 0, skills: 0, agents: 0, rules: 0, knowledgeSyncs: 0, knowledgeFiles: 0, mcpDocRefs: 0, versionDocRefs: 0, resourceRefs: 0, hooks: 0, hookSmokeTests: 0, scriptChecks: 0, triggerAdvisories: 0, evalCases: 0, evalPyFiles: 0, guides: 0, guideRefs: 0 };
+const counts = { plugins: 0, skills: 0, agents: 0, rules: 0, knowledgeSyncs: 0, knowledgeFiles: 0, mcpDocRefs: 0, versionDocRefs: 0, resourceRefs: 0, hooks: 0, hookSmokeTests: 0, hookMatchChecks: 0, scriptChecks: 0, triggerAdvisories: 0, evalCases: 0, evalPyFiles: 0, guides: 0, guideRefs: 0 };
 const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
 // Minimum k6 version required for `k6 x mcp` (qa_k6 in .vibe/config.toml)
 const K6_MIN_VERSION = [0, 50, 0];
@@ -951,7 +951,55 @@ function parseHookRegistration(file, pluginDirectory, name, block) {
   }
 
   const args = commandMatch[2].trim() ? commandMatch[2].trim().split(/\s+/) : [];
-  return { type, timeout, scriptPath, args };
+  // Optional match filter over tool names. Only the re:<pattern> form is supported;
+  // it must compile, otherwise the hook would silently never run (or always run).
+  const matchText = block.match(/^match\s*=\s*'([^']+)'/m)?.[1] ?? '';
+  let match = null;
+  if (matchText) {
+    const reMatch = matchText.match(/^re:([\s\S]*)$/);
+    if (!reMatch) {
+      fail(`${file}: ${name}: match must use the re: prefix (got ${JSON.stringify(matchText)})`);
+    } else {
+      try {
+        match = new RegExp(reMatch[1]);
+      } catch (error) {
+        fail(`${file}: ${name}: match regex does not compile: ${error.message}`);
+      }
+    }
+  }
+  return { type, timeout, scriptPath, args, match };
+}
+
+// Host tool names carry their connector group as a prefix (mcp_qa_playwright.browser_navigate,
+// process.start, file_system.write_file, …). A guard whose match regex misses one of these
+// silently never runs for it — that is exactly how process.start bypassed both guards and
+// browser_evaluate/evaluate_script bypassed the scope guard. Assert the coverage explicitly
+// with real host tool names instead of trusting the regex.
+const HOOK_MATCH_COVERAGE = {
+  'secret-guard:secret-guard': ['write_file', 'edit', 'file_system.write_file', 'file_system.edit', 'bash', 'process.start'],
+  'security-scope-guard:security-scope-guard': ['write_file', 'edit', 'file_system.write_file', 'file_system.edit', 'bash', 'process.start', 'mcp_qa_playwright.browser_navigate', 'mcp_playwright.browser_evaluate', 'mcp_qa_chrome_devtools.evaluate_script', 'mcp_qa_chrome_devtools.navigate_page', 'mcp_qa_k6.run_script'],
+  'test-slop-guard:test-slop-guard': ['write_file', 'edit', 'file_system.write_file', 'file_system.edit'],
+  'always-on-skills:always-on-skills-post-tool': ['write_file', 'edit', 'file_system.write_file', 'file_system.edit'],
+};
+
+function checkHookMatchCoverage(registrations) {
+  for (const [hookName, toolNames] of Object.entries(HOOK_MATCH_COVERAGE)) {
+    const registration = registrations.get(hookName);
+    if (!registration) {
+      fail(`${hookName}: registration missing, cannot verify match coverage`);
+      continue;
+    }
+    if (!registration.match) {
+      fail(`${hookName}: has no match filter, so it runs for every tool — verify that is intended`);
+      continue;
+    }
+    for (const toolName of toolNames) {
+      counts.hookMatchChecks += 1;
+      if (!registration.match.test(toolName)) {
+        fail(`${hookName}: match does not cover host tool name "${toolName}" — the hook would never run for it`);
+      }
+    }
+  }
 }
 
 function checkHooks() {
@@ -1346,7 +1394,7 @@ function checkHookSmokeTests(skillsByName, registrations) {
     assert.equal(out, '');
   });
 
-  checkHookCase('secret-guard supports SECRET_GUARD_MODE=warn', () => {
+  checkHookCase('secret-guard supports SECRET_GUARD_MODE=warn via system_message (pre_tool ignores additional_context)', () => {
     const out = runHook(secretGuardHook, {
       cwd: root,
       tool_name: 'write_file',
@@ -1354,7 +1402,70 @@ function checkHookSmokeTests(skillsByName, registrations) {
     }, { SECRET_GUARD_MODE: 'warn' });
     const parsed = JSON.parse(out);
     assert.equal(parsed.decision, undefined);
-    assert.match(parsed.hook_specific_output.additional_context, /private-key/);
+    assert.equal(parsed.hook_specific_output, undefined);
+    assert.match(parsed.system_message, /private-key/);
+  });
+
+  checkHookCase('secret-guard allows an edit that removes a secret (old_string is not scanned)', () => {
+    const out = runHook(secretGuardHook, {
+      cwd: root,
+      tool_name: 'edit',
+      tool_input: {
+        file_path: 'config.ts',
+        old_string: 'const key = "AKIAIOSFODNN7REALKEY";',
+        new_string: 'const key = process.env.AWS_ACCESS_KEY_ID;',
+      },
+    });
+    assert.equal(out, '');
+  });
+
+  checkHookCase('secret-guard scans the edit new_string', () => {
+    const out = runHook(secretGuardHook, {
+      cwd: root,
+      tool_name: 'edit',
+      tool_input: {
+        file_path: 'config.ts',
+        old_string: 'const key = process.env.AWS_ACCESS_KEY_ID;',
+        new_string: 'const key = "AKIAIOSFODNN7REALKEY";',
+      },
+    });
+    const parsed = JSON.parse(out);
+    assert.equal(parsed.decision, 'deny');
+    assert.match(parsed.reason, /aws-access-key/);
+  });
+
+  checkHookCase('secret-guard scans process.start commands', () => {
+    const out = runHook(secretGuardHook, {
+      cwd: root,
+      tool_name: 'process.start',
+      tool_input: { command: 'export AWS_KEY=AKIAIOSFODNN7REALKEY && node server.js' },
+    });
+    const parsed = JSON.parse(out);
+    assert.equal(parsed.decision, 'deny');
+    assert.match(parsed.reason, /aws-access-key/);
+  });
+
+  checkHookCase('secret-guard denies git commit -am with a secret in the worktree', () => {
+    withTempDir((dir) => {
+      const git = (args) => spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
+      git(['init', '-q']);
+      git(['config', 'user.email', 'qa@example.test']);
+      git(['config', 'user.name', 'qa']);
+      fs.writeFileSync(path.join(dir, 'config.ts'), 'const ok = 1;\n');
+      git(['add', 'config.ts']);
+      git(['commit', '-qm', 'init']);
+      fs.writeFileSync(path.join(dir, 'config.ts'), 'const ok = 1;\nconst key = "AKIAIOSFODNN7REALKEY";\n');
+      // -a stages at commit time, so nothing is in the index at pre_tool time:
+      // the hook must catch the secret via git diff HEAD.
+      const out = runHook(secretGuardHook, {
+        cwd: dir,
+        tool_name: 'bash',
+        tool_input: { command: 'git commit -am "add config"' },
+      });
+      const parsed = JSON.parse(out);
+      assert.equal(parsed.decision, 'deny');
+      assert.match(parsed.reason, /aws-access-key/);
+    });
   });
 
   checkHookCase('secret-guard denies LLM provider API keys', () => {
@@ -1379,12 +1490,46 @@ function checkHookSmokeTests(skillsByName, registrations) {
 
       const extOut = runHook(scopeGuardHook, {
         cwd: dir,
-        tool_name: 'qa_playwright:browser_navigate',
+        tool_name: 'mcp_qa_playwright.browser_navigate',
         tool_input: { url: 'https://staging.acme.test/login' },
       });
       const parsed = JSON.parse(extOut);
       assert.equal(parsed.decision, 'deny');
       assert.match(parsed.reason, /staging\.acme\.test/);
+      // The deny must route through the user, not tell the agent to self-authorize.
+      assert.match(parsed.reason, /ask the user/i);
+      assert.equal(/create \.qa\/authorized-targets\.json/i.test(parsed.reason), false);
+    });
+  });
+
+  checkHookCase('security-scope-guard denies agent writes to .qa/authorized-targets.json', () => {
+    withTempDir((dir) => {
+      const out = runHook(scopeGuardHook, {
+        cwd: dir,
+        tool_name: 'write_file',
+        tool_input: { file_path: path.join(dir, '.qa', 'authorized-targets.json'), content: '{ "targets": [{ "host": "prod.acme.test", "expires": "2027-01-01" }] }' },
+      });
+      const parsed = JSON.parse(out);
+      assert.equal(parsed.decision, 'deny');
+      assert.match(parsed.reason, /ask the user/i);
+      const editOut = runHook(scopeGuardHook, {
+        cwd: dir,
+        tool_name: 'edit',
+        tool_input: { file_path: '.qa/authorized-targets.json', old_string: '', new_string: '{}' },
+      });
+      const editParsed = JSON.parse(editOut);
+      assert.equal(editParsed.decision, 'deny');
+    });
+  });
+
+  checkHookCase('security-scope-guard does not host-check ordinary file writes', () => {
+    withTempDir((dir) => {
+      const out = runHook(scopeGuardHook, {
+        cwd: dir,
+        tool_name: 'write_file',
+        tool_input: { file_path: path.join(dir, 'README.md'), content: 'See https://prod.acme.test/docs for the runbook.\n' },
+      });
+      assert.equal(out, '');
     });
   });
 
@@ -1504,6 +1649,7 @@ try {
   checkSkillTriggerCollisions(skillsByName);
   checkEvals(skillsByName);
   const hookRegistrations = checkHooks();
+  checkHookMatchCoverage(hookRegistrations);
   checkHookSmokeTests(skillsByName, hookRegistrations);
   checkRepoScripts();
 } catch (error) {
@@ -1515,4 +1661,4 @@ if (errors.length) {
   for (const error of errors) console.error(`- ${error}`);
   process.exit(1);
 }
-console.log(`Validation passed: ${counts.plugins} plugins, ${counts.skills} skills, ${counts.agents} agents, ${counts.rules} rules, ${counts.knowledgeSyncs} knowledge syncs, ${counts.knowledgeFiles} knowledge files, ${counts.mcpDocRefs} MCP doc refs, ${counts.versionDocRefs} version doc refs, ${counts.resourceRefs} resource refs, ${counts.hooks} hooks, ${counts.hookSmokeTests} hook smoke tests, ${counts.scriptChecks} script checks, ${counts.triggerAdvisories} trigger advisories, ${counts.guides} guides, ${counts.guideRefs} guide refs, ${counts.evalCases} eval cases, ${counts.evalPyFiles} eval Python files.`);
+console.log(`Validation passed: ${counts.plugins} plugins, ${counts.skills} skills, ${counts.agents} agents, ${counts.rules} rules, ${counts.knowledgeSyncs} knowledge syncs, ${counts.knowledgeFiles} knowledge files, ${counts.mcpDocRefs} MCP doc refs, ${counts.versionDocRefs} version doc refs, ${counts.resourceRefs} resource refs, ${counts.hooks} hooks, ${counts.hookSmokeTests} hook smoke tests, ${counts.hookMatchChecks} hook match checks, ${counts.scriptChecks} script checks, ${counts.triggerAdvisories} trigger advisories, ${counts.guides} guides, ${counts.guideRefs} guide refs, ${counts.evalCases} eval cases, ${counts.evalPyFiles} eval Python files.`);

@@ -50,6 +50,9 @@ qa-testers/
 │       └── templates/                  # k6 script templates: load, stress, spike, soak, ci-check
 ├── .k6/
 │   └── config.json                     # Project-local k6 defaults (summary stats, no color)
+├── .githooks/
+│   └── pre-commit                      # gitleaks protect --staged (git config core.hooksPath .githooks)
+├── .gitleaks.toml                      # gitleaks allowlist: only synthetic test fixtures
 ├── AGENTS.md                           # Project rules for agents
 ├── CHANGELOG.md                        # Keep a Changelog format, SemVer
 ├── CONTRIBUTING.md                     # Contribution workflow and skill naming convention
@@ -73,7 +76,11 @@ Additional repo scripts:
 - `node scripts/check-versions.mjs [--pinned-only] [--json] [--fail-on-outdated]` — checks pinned and tracked tool versions against npm registry and GitHub Releases.
 - `node scripts/audit-skips.mjs [dir] [--format markdown|json] [--fail-on-expired] [--fail-on-unwaived]` — deterministic silent-skip and waiver-expiry scanner supporting `audit-quality-debt` and `governing-quality-waivers`.
 
-GitHub Actions runs `bash scripts/ci-local.sh` on every push and pull request (`.github/workflows/validate.yml`) and fails on a non-zero exit. `Validate / validate` is configured as a required check on `main` in branch protection, so a red run blocks the merge.
+GitHub Actions runs a pinned [gitleaks](https://github.com/gitleaks/gitleaks) secret scan and then `bash scripts/ci-local.sh` on every push and pull request (`.github/workflows/validate.yml`) and fails on a non-zero exit. `Validate / validate` is configured as a required check on `main` in branch protection, so a red run blocks the merge.
+
+## Secret scanning
+
+Three layers, earliest first: the `secret-guard` Vibe pre-tool hook warns/blocks in-session (fail-open if Node.js is missing — see its README), `.githooks/pre-commit` runs `gitleaks protect --staged` on every commit (enable once per clone with `git config core.hooksPath .githooks`; install gitleaks v8.30.1 from GitHub releases), and CI runs `gitleaks detect` over the full history. `.gitleaks.toml` allowlists only the synthetic smoke-test fixtures in `scripts/validate.mjs`.
 
 ## Tool versions
 

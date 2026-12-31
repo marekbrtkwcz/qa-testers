@@ -1,11 +1,26 @@
 #!/usr/bin/env node
 // Native Vibe pre_tool hook enforcing the Phase 0 authorization gate.
 // Allows local hosts; requires a valid non-expired entry in .qa/authorized-targets.json for external hosts.
+//
+// Two jobs:
+// 1. write_file/edit on .qa/authorized-targets.json is always denied — an agent must
+//    never self-authorize a target; the deny message says to ask the user, and the
+//    user maintains that file themselves.
+// 2. bash / process.start / browser / k6 / devtools calls: every URL with a scheme
+//    in the tool payload must point at a local host or an authorized target.
+//
+// Known limits (documented in the plugin README): only URLs in the tool payload are
+// seen — a scheme-less host (`curl prod.acme.test`) or a URL inside a file passed to a
+// tool (`k6 run load.ts`) is invisible to a pre_tool hook; hard-block those at the
+// network level (proxy/firewall). File contents of ordinary writes are not scanned
+// for hosts on purpose: writing a doc that mentions an external URL is fine.
 
 const fs = require('fs');
 const path = require('path');
 
 const URL_RE = /\b(?:https?|wss?):\/\/([^\s/"'<>`]+)/gi;
+const WRITE_TOOL_RE = /(^|[._])(write_file|edit)$|file_system[._](write_file|edit)/i;
+const AUTHORIZED_TARGETS_RE = /(?:^|\/)\.qa\/authorized-targets\.json$/i;
 
 function isAlwaysAllowedHost(hostname) {
   const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
@@ -62,6 +77,11 @@ function hostMatchesEntry(host, pattern) {
   return host === p;
 }
 
+function deny(reason) {
+  process.stdout.write(JSON.stringify({ decision: 'deny', reason }));
+  process.exit(0);
+}
+
 let payload = {};
 try {
   payload = JSON.parse(fs.readFileSync(0, 'utf8'));
@@ -69,13 +89,27 @@ try {
   process.exit(0);
 }
 
-const texts = collectStrings(payload.tool_input || {});
+const toolName = String(payload.tool_name || '');
+const toolInput = payload.tool_input || {};
+
+// Job 1: the authorization file itself is user-maintained; agents may not write it.
+if (WRITE_TOOL_RE.test(toolName)) {
+  const file = String(toolInput.file_path || toolInput.path || '');
+  if (AUTHORIZED_TARGETS_RE.test(file.replace(/\\/g, '/'))) {
+    deny('security-scope-guard: writing .qa/authorized-targets.json is not allowed — an agent must not self-authorize targets. Ask the user to add or update the entry; the user maintains this file.');
+  }
+  // Ordinary file writes are not host-checked (see header comment).
+  process.exit(0);
+}
+
+// Job 2: host check on command/browser/k6 tool payloads.
+const texts = collectStrings(toolInput);
 const hosts = extractHosts(texts).filter((h) => !isAlwaysAllowedHost(h));
 if (!hosts.length) process.exit(0);
 
 const cwd = payload.cwd || process.cwd();
 const todayIso = process.env.SECURITY_SCOPE_GUARD_TODAY || new Date().toISOString().slice(0, 10);
-const { exists, targets } = loadAuthorizedTargets(cwd);
+const { targets } = loadAuthorizedTargets(cwd);
 
 const blocked = [];
 for (const host of hosts) {
@@ -92,12 +126,4 @@ for (const host of hosts) {
 
 if (!blocked.length) process.exit(0);
 
-const hint = exists
-  ? 'Update .qa/authorized-targets.json with a valid host and future expires date.'
-  : 'Create .qa/authorized-targets.json with { "targets": [{ "host": "...", "expires": "YYYY-MM-DD" }] } before probing external targets.';
-
-process.stdout.write(JSON.stringify({
-  decision: 'deny',
-  reason: `security-scope-guard blocked external target(s): ${blocked.join('; ')}. ${hint}`,
-}));
-process.exit(0);
+deny(`security-scope-guard blocked external target(s): ${blocked.join('; ')}. Ask the user to authorize the target — the user adds a valid, non-expired entry to .qa/authorized-targets.json themselves; agents must not create or edit that file.`);

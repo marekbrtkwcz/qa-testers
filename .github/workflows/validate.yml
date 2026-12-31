@@ -32,6 +32,15 @@ jobs:
           curl -fsSL -o /tmp/k6.deb https://github.com/grafana/k6/releases/download/v2.4.0/k6-v2.4.0-linux-amd64.deb
           sudo apt-get install -y /tmp/k6.deb
           k6 version
+      # Secret scan of the full history. .gitleaks.toml allowlists only the synthetic
+      # smoke-test fixtures in scripts/validate.mjs. Commits are also scanned by
+      # .githooks/pre-commit (gitleaks protect --staged); the Vibe secret-guard
+      # pre_tool hook is the earlier, in-session warning.
+      - name: Scan for secrets with gitleaks
+        run: |
+          curl -fsSL -o /tmp/gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          sudo tar -xzf /tmp/gitleaks.tar.gz -C /usr/local/bin gitleaks
+          gitleaks detect --source . --no-banner --redact --exit-code 1
       # Everything below runs through one script so a local run is exactly CI:
       #   bash scripts/ci-local.sh
       # The script type-checks the k6/a11y/API templates with pinned npm versions

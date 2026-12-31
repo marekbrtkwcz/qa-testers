@@ -1,7 +1,18 @@
 #!/usr/bin/env node
 // Native Vibe pre_tool hook for secret leak prevention.
 // Default mode: deny (blocks tool call with decision: "deny").
-// Set SECRET_GUARD_MODE=warn to report via additional_context without blocking.
+// Set SECRET_GUARD_MODE=warn to notify the user via system_message without blocking
+// (the host ignores additional_context in pre_tool — use system_message, which
+// reaches the user, not the model).
+//
+// Scans only the NEW content of a call: write_file content, edit new_string, the
+// bash/process.start command (plus the staged diff for git commit). The old_string
+// of an edit is deliberately not scanned, so removing a secret is never blocked.
+//
+// Fail-open by design: if node is missing the host lets the call through. Setting
+// strict=true would block every write and bash call in that situation, so the
+// enforcement layer for commits is gitleaks (git pre-commit hook + CI), this hook
+// is the in-session early warning.
 
 const fs = require('fs');
 const { spawnSync } = require('child_process');
@@ -40,6 +51,10 @@ function scanText(text) {
   return [...hits];
 }
 
+function addedLines(diff) {
+  return diff.split(/\r?\n/).filter((l) => l.startsWith('+') && !l.startsWith('+++')).join('\n');
+}
+
 let payload = {};
 try {
   payload = JSON.parse(fs.readFileSync(0, 'utf8'));
@@ -51,20 +66,28 @@ const toolName = String(payload.tool_name || '');
 const toolInput = payload.tool_input || {};
 const textsToScan = [];
 
-if (/bash/i.test(toolName)) {
-  const command = typeof toolInput.command === 'string' ? toolInput.command : '';
-  if (/\bgit\s+commit\b/.test(command)) {
-    const diff = spawnSync('git', ['diff', '--cached', '--no-color'], {
-      cwd: payload.cwd || process.cwd(),
-      encoding: 'utf8',
-      timeout: 3000,
-    });
-    if (diff.status === 0 && diff.stdout) {
-      const addedLines = diff.stdout.split(/\r?\n/).filter((l) => l.startsWith('+') && !l.startsWith('+++')).join('\n');
-      textsToScan.push(addedLines);
+if (typeof toolInput.command === 'string') {
+  // bash and process.start: scan the command itself.
+  const command = toolInput.command;
+  textsToScan.push(command);
+  // git commit (including `git -C <dir> commit`): scan what would be committed.
+  // `git diff --cached` covers the staged case; with -a/--all nothing is staged
+  // yet at pre_tool time, so also scan the worktree diff against HEAD.
+  if (/\bgit\s+(?:-C\s+\S+\s+)?commit\b/.test(command)) {
+    const cwd = payload.cwd || process.cwd();
+    const staged = spawnSync('git', ['diff', '--cached', '--no-color'], { cwd, encoding: 'utf8', timeout: 3000 });
+    if (staged.status === 0 && staged.stdout) textsToScan.push(addedLines(staged.stdout));
+    if (/(\s-[a-zA-Z]*a[a-zA-Z]*|\s--all)(\s|$)/.test(command)) { // -a, -am, --all: stages at commit time
+      const worktree = spawnSync('git', ['diff', 'HEAD', '--no-color'], { cwd, encoding: 'utf8', timeout: 3000 });
+      if (worktree.status === 0 && worktree.stdout) textsToScan.push(addedLines(worktree.stdout));
     }
   }
-  textsToScan.push(command);
+} else if (typeof toolInput.content === 'string') {
+  // write_file: scan the new file content.
+  textsToScan.push(toolInput.content);
+} else if (typeof toolInput.new_string === 'string') {
+  // edit: scan only the replacement text — removing a secret must not be blocked.
+  textsToScan.push(toolInput.new_string);
 } else {
   collectStrings(toolInput, textsToScan);
 }
@@ -76,7 +99,8 @@ const mode = (process.env.SECRET_GUARD_MODE || 'deny').toLowerCase();
 const summary = `secret-guard detected potential secret(s): ${findings.join(', ')}. Replace with environment variables or clearly marked synthetic fixtures (see handling-sensitive-test-data).`;
 
 if (mode === 'warn') {
-  process.stdout.write(JSON.stringify({ hook_specific_output: { additional_context: summary } }));
+  // pre_tool: additional_context is ignored by the host; system_message reaches the user.
+  process.stdout.write(JSON.stringify({ system_message: summary }));
 } else {
   process.stdout.write(JSON.stringify({ decision: 'deny', reason: summary }));
 }
