@@ -22,6 +22,7 @@ Route by layer before writing anything:
 | --- | --- |
 | A calculation, rule, or transformation | `writing-unit-tests` |
 | An HTTP contract or API workflow | `api-playwright-test-developer` |
+| Collaboration across real dependencies (database, queue, filesystem) | `writing-integration-tests` |
 | A user journey across the UI | **this skill** |
 | The shape of the whole suite | `designing-test-automation-architecture` |
 | A suite moving from another framework | `migrating-tests-to-playwright` |
@@ -104,6 +105,7 @@ See `./resources/proving-e2e-tests.md`. The load-bearing steps:
 ## Related Skills
 
 - `writing-unit-tests` - the unit layer; route behavior that does not need a browser there
+- `writing-integration-tests` - the integration layer: real dependencies (database, queue, filesystem) between unit and E2E
 - `api-playwright-test-developer` - the API layer; seed data and contract checks
 - `designing-test-automation-architecture` - suite shape, fixtures vs page objects, tag taxonomy
 - `migrating-tests-to-playwright` - moving a suite from Cypress/Selenium/WebdriverIO/Protractor

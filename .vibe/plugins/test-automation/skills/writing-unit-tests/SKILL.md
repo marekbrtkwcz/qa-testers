@@ -41,7 +41,7 @@ A unit test exercises **one unit of behavior in isolation**, with no real I/O.
 | ------------------------------------------ | ------------------------------------ | ----------------------------------------------- |
 | A calculation, rule, or transformation     | Unit                                 | Fast, exhaustive on edge cases, no setup cost   |
 | Collaboration between two owned modules    | Unit at the outer module's interface | Keeps the seam public without mocking internals |
-| A query, schema, or serialization contract | Integration                          | Only the real dependency can prove it           |
+| A query, schema, or serialization contract | Integration                          | Only the real dependency can prove it — see `writing-integration-tests`           |
 | The shape of an external provider's responses | Contract test                     | Stubs encode an assumption; a contract test is what notices when it rots |
 | A user-visible workflow across layers      | End-to-end / functional              | Unit tests cannot observe it                    |
 
@@ -212,6 +212,7 @@ Then report what was actually done:
 - `test-driven-development` - when the tests should drive the implementation instead of following it
 - `designing-test-data` - when the inputs and boundary values need deliberate design first
 - `designing-functional-tests` - when the behavior belongs in functional or end-to-end coverage instead
+- `writing-integration-tests` - when the behavior needs a real dependency (database, queue, filesystem) rather than mocks
 - `static-code-analysis-typescript` - when the underlying code quality is the real problem
 
 ## Definition of Done

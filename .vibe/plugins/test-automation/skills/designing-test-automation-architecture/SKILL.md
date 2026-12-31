@@ -123,6 +123,7 @@ Before the design is declared done, implement one real journey end to end in the
 - `designing-test-data` - the values and boundary cases inside the data strategy
 - `mocking-network-and-time` - the mocking boundary per layer
 - `writing-unit-tests` - the standard for the unit layer
+- `writing-integration-tests` - the integration layer between unit and E2E (real dependencies: databases, queues)
 - `testing-api-contracts` - the contract layer between services
 - `stabilizing-flaky-tests` - when flakiness traces back to a design decision such as shared accounts
 - `handling-sensitive-test-data` - when the data strategy touches personal or production data

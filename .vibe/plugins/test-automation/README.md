@@ -8,6 +8,8 @@ This directory is a native project plugin discovered from `.vibe/plugins/` when 
 
 - `test-automation:writing-unit-tests`
 - `test-automation:writing-unit-tests-quick`
+- `test-automation:writing-integration-tests`
+- `test-automation:writing-e2e-tests`
 - `test-automation:test-driven-development`
 - `test-automation:test-driven-development-quick`
 - `test-automation:mocking-network-and-time`
