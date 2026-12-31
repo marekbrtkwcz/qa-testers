@@ -1,7 +1,7 @@
 ---
 name: unslop-tests
 always-on-invariant: "A test that cannot fail proves nothing. No tautological assertions, no mock-only tests, no hardcoded waits, no retries used as a fix. Every new or edited test must be seen failing against the broken behaviour before it counts as passing."
-description: 'Cuts AI tells from test code: tests that pass without proving anything, tautological assertions, mock-only tests, hardcoded waits, coverage theater, vague names, swallowed errors, retries used as fixes. Use whenever test code is written, changed, or reviewed, including tests produced as a side effect of a feature task, and applies even when a test is pasted inline with only "good to ship?" and no request for review. Also use when the request mentions "are these tests any good", "this test always passes", or "clean up these tests". Must always apply to test code.'
+description: 'Cuts AI tells from test code: tests that pass without proving anything, tautological assertions, mock-only tests, hardcoded waits, coverage theater, vague names, swallowed errors, retries used as fixes. Use whenever test code is written, changed, or reviewed, including tests produced as a side effect of a feature task, and applies even when a test is pasted inline with only "good to ship?" and no request for review. Also use when the request mentions "are these tests any good", "this test always passes", or "clean up these tests". Must always apply to test code. When the request is to write, backfill, or extend tests rather than audit them, use writing-unit-tests.'
 argument-hint: 'Test files, paths, or a diff to audit (defaults to the working diff against the base branch)'
 user-invocable: true
 disable-model-invocation: false

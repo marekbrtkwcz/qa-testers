@@ -1,6 +1,6 @@
 ---
 name: creating-plugins
-description: "Packages skills, commands, agents, hooks and MCP servers as installable plugins with a marketplace for GitHub Copilot, Claude Code and OpenAI Codex: choosing what to bundle, writing each host's manifest and marketplace entry, and checking the result installs. In this Vibe-only project, plugins are the hand-maintained folders under `.vibe/plugins/`; there is no build step. Use when a skill or group of assets should live in one plugin here, when adding or reshaping a plugin in this project, or when publishing a plugin from your own repository. For the skill being packaged, use `creating-skills` first."
+description: "Packages skills, commands, agents, hooks and MCP servers as installable plugins with a marketplace for GitHub Copilot, Claude Code and OpenAI Codex: choosing what to bundle, writing each host's manifest and marketplace entry, and checking the result installs. In this Vibe-only project, plugins are the hand-maintained folders under `.vibe/plugins/`; there is no build step. Use when a skill or group of assets should live in one plugin here, when adding or reshaping a plugin in this project, or when publishing a plugin from your own repository. For the skill being packaged, use `creating-skills` first. To author a lifecycle hook itself, use `creating-hooks`."
 argument-hint: "What to package, the plugin name and description, the target tools, and whether this is this project or your own repository"
 user-invocable: true
 disable-model-invocation: false
