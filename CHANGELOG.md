@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `api-playwright-test-developer` gained a `resources/` set (it was the only 191-line source skill with none): `auth-token-caching.md`, `fixture-teardown.md`, `schema-validation.md`, `data-driven-tables.md`, `hybrid-api-ui-seeding.md`, linked from a new Resource Map in the SKILL.md.
+- `evals/activation-collisions.cases.jsonl` grew from 6 to 10 collision cases: code-review vs code-review-advanced, writing-unit-tests vs writing-unit-tests-quick, test-driven-development vs test-driven-development-quick, testing-api-contracts vs api-playwright-test-developer.
+
 ## [0.3.0] - 2026-12-31
 
 Plugin versions in this release: `test-automation` 0.2.1, `authoring` 0.1.1 and `always-on-skills` 0.1.2 — all patch bumps (fixes and doc corrections since 0.2.0). The other ten plugins are unchanged: `non-functional-testing` 0.2.0; `qa-core`, `quality-gates`, `print-tool-info`, `plan-explore-review-commit` 0.1.1; `ai-quality`, `api-testing`, `orchestration-basics`, `ui-api-automation`, `ui-api-automation-minimal` 0.1.0. The minor project bump reflects new repo tooling (the validator knowledge-constraints check and the evals suite), not new plugin functionality.

@@ -7,9 +7,12 @@ diff-friendly way and filtered with ordinary tools.
 
 ## Suites
 
-- `activation-collisions.cases.jsonl` — 6 collision cases between near-neighbour
+- `activation-collisions.cases.jsonl` — 10 collision cases between near-neighbour
   skills (writing-unit-tests vs unslop-tests, creating-hooks vs creating-plugins,
-  unslop-answers vs unslop-tests, test-driven-development vs unslop-tests).
+  unslop-answers vs unslop-tests, test-driven-development vs unslop-tests,
+  code-review vs code-review-advanced, writing-unit-tests vs writing-unit-tests-quick,
+  test-driven-development vs test-driven-development-quick,
+  testing-api-contracts vs api-playwright-test-developer).
   Prepared 2026-12-31 from a static description-overlap analysis of all 56
   model-invocable skills; the two pairs that claimed the same trigger vocabulary
   without naming each other got disambiguation sentences in their descriptions

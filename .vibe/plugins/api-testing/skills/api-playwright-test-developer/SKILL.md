@@ -166,6 +166,14 @@ The test asserts on data it created, so it would fail if the endpoint returned t
 - [ ] Clean up created test data in fixture teardown (or `afterEach`)
 - [ ] Regularly review and refactor tests to remove redundancy and improve clarity
 
+## Resource Map
+
+- `resources/auth-token-caching.md` - per-role request contexts, worker-level token cache with expiry, refresh-once on 401, secrets hygiene
+- `resources/fixture-teardown.md` - custom fixtures that track created IDs, teardown after `await use(...)`, worker- vs test-scoped fixtures, parallel-safe unique data, cleanup strategies
+- `resources/schema-validation.md` - ajv validation of runtime responses, deriving schemas from the OpenAPI operation, good vs bad assertions
+- `resources/data-driven-tables.md` - role × endpoint matrices, external case files with stable IDs, negative tables, generating cases from the spec
+- `resources/hybrid-api-ui-seeding.md` - seed via API / assert via UI, storageState and `page.request` auth sharing, act-in-UI verify-via-API, hybrid cleanup
+
 ## Related Skills
 
 - `testing-api-contracts` - when responses must be validated against an OpenAPI or JSON Schema, or spec versions compared for breaking changes
