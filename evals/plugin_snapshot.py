@@ -2,9 +2,10 @@
 """Source-tree snapshot; stdout JSON only, with no direct model/process runner.
 
 The utility's own code only reads the inspected workdir and passes an owned
-temporary data/staging directory to the resolver. Imported Vibe/Python code and
-interpreter cache writes are not runtime-instrumented. Run with the Python
-interpreter from the Vibe install.
+temporary data/staging directory to the resolver. User plugin roots outside the
+workdir are excluded unless --include-user-roots is passed. Imported Vibe/Python
+code and interpreter cache writes are not runtime-instrumented. Run with the
+Python interpreter from the Vibe install.
 """
 from __future__ import annotations
 
@@ -32,13 +33,29 @@ def require_vibe_python() -> None:
         ) from None
 
 
-def plugin_snapshot(workdir: Path, match: str | None) -> dict:
-    from vibe.core.config.harness_files._harness_manager import HarnessFilesManager
-    from vibe.core.plugins._native import PluginResolver
+def _incompatible_vibe_api(error: ImportError) -> SystemExit:
+    return SystemExit(
+        "Incompatible mistral-vibe installation: a private Vibe API this utility "
+        f"imports failed to load ({error}). Pin a compatible mistral-vibe version "
+        "or update evals/plugin_snapshot.py to the new private API."
+    )
+
+
+def plugin_snapshot(workdir: Path, match: str | None, include_user_roots: bool) -> dict:
+    try:
+        from vibe.core.plugins._native import PluginResolver
+    except ImportError as error:
+        raise _incompatible_vibe_api(error) from None
 
     workdir = workdir.resolve()
     project_root = workdir / ".vibe" / "plugins"
-    user_roots = HarnessFilesManager(sources=("user",)).user_plugins_dirs
+    user_roots: list[Path] = []
+    if include_user_roots:
+        try:
+            from vibe.core.config.harness_files._harness_manager import HarnessFilesManager
+        except ImportError as error:
+            raise _incompatible_vibe_api(error) from None
+        user_roots = list(HarnessFilesManager(sources=("user",)).user_plugins_dirs)
     with tempfile.TemporaryDirectory(prefix="qa-plugin-snapshot-") as temp_dir:
         temp_root = Path(temp_dir)
         resolved = PluginResolver(
@@ -63,6 +80,7 @@ def plugin_snapshot(workdir: Path, match: str | None) -> dict:
         "workdir": str(workdir),
         "project_root": str(project_root),
         "user_roots": [str(path) for path in user_roots],
+        "include_user_roots": include_user_roots,
         "plugin_count": plugin_count,
         "skill_count": skill_count,
         "aliases": aliases,
@@ -73,20 +91,25 @@ def plugin_snapshot(workdir: Path, match: str | None) -> dict:
         "model_calls": "none called directly by utility code; imported code not instrumented",
         "runtime_side_effects": "not measured",
         "scope_note": (
-            "Source-tree preflight only: project and user plugin roots with switches "
-            "not applied. Builtin and remote plugins, effective CLI config, caches, "
-            "hooks, MCP startup and actual model activation are not established by "
-            "this snapshot. Data and staging use an owned temporary directory. "
-            "Runtime side effects and interpreter cache writes are not instrumented."
+            "Source-tree preflight only: the project plugin root from the inspected "
+            "workdir, plus user plugin roots only when --include-user-roots is "
+            "passed; switches not applied. Builtin and remote plugins, effective "
+            "CLI config, caches, hooks, MCP startup and actual model activation are "
+            "not established by this snapshot. Data and staging use an owned "
+            "temporary directory. Runtime side effects and interpreter cache "
+            "writes are not instrumented."
         ),
     }
 
 
 def validate_expectations(args: argparse.Namespace) -> None:
-    from vibe.core.plugins._native import (
-        _PLUGIN_COMPONENT_NAME_PATTERN,
-        _SKILL_QUALIFIER_PATTERN,
-    )
+    try:
+        from vibe.core.plugins._native import (
+            _PLUGIN_COMPONENT_NAME_PATTERN,
+            _SKILL_QUALIFIER_PATTERN,
+        )
+    except ImportError as error:
+        raise _incompatible_vibe_api(error) from None
 
     contradictory = sorted(set(args.expect_present) & set(args.expect_absent))
     if contradictory:
@@ -120,14 +143,26 @@ def parse_args() -> argparse.Namespace:
         metavar="ALIAS",
         help="require a fully qualified skill alias to be absent; repeatable",
     )
-    return parser.parse_args()
+    parser.add_argument(
+        "--include-user-roots",
+        action="store_true",
+        help=(
+            "also resolve user plugin roots outside --workdir; by default only the "
+            "workdir's own .vibe/plugins is resolved"
+        ),
+    )
+    args = parser.parse_args()
+    # Repeatable expectation flags are deduplicated, keeping first-seen order.
+    args.expect_present = list(dict.fromkeys(args.expect_present))
+    args.expect_absent = list(dict.fromkeys(args.expect_absent))
+    return args
 
 
 def main() -> int:
     args = parse_args()
     require_vibe_python()
     validate_expectations(args)
-    snapshot = plugin_snapshot(args.workdir, args.match)
+    snapshot = plugin_snapshot(args.workdir, args.match, args.include_user_roots)
     expectations = [
         {"alias": alias, "expected": "present", "present": alias in snapshot["aliases"]}
         for alias in args.expect_present

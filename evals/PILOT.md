@@ -41,9 +41,10 @@ Case: `collide-small-diff-quick-review` in
 ## Snapshot utility
 
 `evals/plugin_snapshot.py` is a source-tree preflight. Its own code only reads the
-inspected workdir and calls no model, external process or eval runner. It writes
-**JSON only to stdout** and diagnostics only to stderr, and has no record-file
-output option. Resolver data/staging use an owned temporary directory, which is
+inspected workdir — user plugin roots outside it are excluded unless
+`--include-user-roots` is passed — and calls no model, external process or eval
+runner. It writes **JSON only to stdout** and diagnostics only to stderr, and has
+no record-file output option. Resolver data/staging use an owned temporary directory, which is
 then removed. Imported Vibe/Python code and interpreter bytecode/cache writes are
 not runtime-instrumented, so this is not a runtime side-effect attestation.
 Record-file creation and overwrite policy belong to the caller's shell redirection.
@@ -69,15 +70,24 @@ VIBE_PYTHON=/path/to/vibe/bin/python
   > /tmp/baseline-snapshot.json
 ```
 
-`--expect-present` and `--expect-absent` are repeatable. Aliases are validated
+`--expect-present` and `--expect-absent` are repeatable; repeated identical
+aliases are deduplicated, keeping first-seen order. Aliases are validated
 against Vibe's own qualifier/component grammar, and contradictory pairs are
 rejected. `--match` filters the convenience `matching_aliases` field; the complete
-`aliases` array is always emitted for set comparison.
+`aliases` array is always emitted for set comparison. By default only the
+workdir's own `.vibe/plugins` is resolved, so a snapshot reflects the inspected
+tree alone; `--include-user-roots` additionally resolves the user plugin roots
+outside the workdir, which requires an isolated `VIBE_HOME` for comparable
+candidate/baseline runs. Private Vibe API imports are guarded: an incompatible
+mistral-vibe version exits with a readable message instead of an ImportError
+traceback.
 
-The JSON records project/user roots, plugin and skill counts, the complete alias
-list, resolver issues, package version and expectation results. `snapshot_valid`
-is false when resolver issues exist; issues or failed expectations produce exit 1.
-stdout remains machine-readable JSON because diagnostics go to stderr.
+The JSON records the project root, the user roots actually resolved (empty unless
+`--include-user-roots` is passed) and the `include_user_roots` flag, plugin and
+skill counts, the complete alias list, resolver issues, package version and
+expectation results. `snapshot_valid` is false when resolver issues exist; issues
+or failed expectations produce exit 1. stdout remains machine-readable JSON
+because diagnostics go to stderr.
 
 ### What the snapshot does not prove
 
@@ -150,6 +160,18 @@ redirection.
 
 - Main-tree snapshot: 13 plugins, 103 aliases, zero resolver issues; both
   `test-automation:code-review` and `test-automation:code-review-advanced` present.
+- User roots are excluded by default: with a synthetic `leak-plugin` planted in a
+  fake `VIBE_HOME`, the pre-fix utility leaked `leak-plugin:leak-skill` into
+  `aliases` (plugin_count 13 → 14, skill_count 103 → 104) and failed an
+  `--expect-absent` check on a tree that does not contain it; the fixed utility
+  reports `user_roots: []`, keeps 13/103 and passes that check, while
+  `--include-user-roots` reproduces the old behavior as an explicit opt-in.
+- Repeated identical `--expect-present` flags produce one expectation entry and
+  one stderr line per unique alias (previously duplicated).
+- Simulated private-API drift (renamed `_native` / `_harness_manager` modules in
+  scratch copies) exits 1 with a readable incompatibility message and no
+  traceback; without `--include-user-roots` a broken `_harness_manager` does not
+  affect the run at all.
 - Positive present/absent expectations pass; a deliberately wrong absent
   expectation exits 1.
 - Unqualified aliases and contradictory present/absent pairs are rejected.
