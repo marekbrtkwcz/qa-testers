@@ -8,13 +8,26 @@ import assert from 'node:assert/strict';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pluginRoot = path.join(root, '.vibe', 'plugins');
 const errors = [];
-const counts = { plugins: 0, skills: 0, agents: 0, rules: 0, knowledgeSyncs: 0, mcpDocRefs: 0, versionDocRefs: 0, resourceRefs: 0, hooks: 0, hookSmokeTests: 0, guides: 0, guideRefs: 0 };
+const counts = { plugins: 0, skills: 0, agents: 0, rules: 0, knowledgeSyncs: 0, knowledgeFiles: 0, mcpDocRefs: 0, versionDocRefs: 0, resourceRefs: 0, hooks: 0, hookSmokeTests: 0, guides: 0, guideRefs: 0 };
 const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
 // Minimum k6 version required for `k6 x mcp` (qa_k6 in .vibe/config.toml)
 const K6_MIN_VERSION = [0, 50, 0];
 // The Vibe host rejects plugin agent documents whose description exceeds 300 chars at load time.
 // The validator must enforce the same limit, otherwise it passes while the host refuses to load the agent.
 const AGENT_DESCRIPTION_MAX = 300;
+// The Vibe host loads <plugin>/ai.mistral.vibe/knowledge/*/KNOWLEDGE.md and validates each
+// folder against its _KnowledgeMetadata model (Vibe 3.2.10 host source, vibe/core/plugins/_native.py,
+// _load_knowledge). An invalid folder is skipped at load with a plugin.knowledge.invalid issue —
+// the same load-error channel that rejects over-long agent descriptions — so the validator
+// mirrors those limits here and CI fails before the host does.
+const KNOWLEDGE_NAME_PATTERN = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
+const KNOWLEDGE_NAME_MAX = 64;
+const KNOWLEDGE_DESCRIPTION_MIN = 5;
+const KNOWLEDGE_DESCRIPTION_MAX = 300;
+const KNOWLEDGE_DISPLAY_NAME_MAX = 100;
+const KNOWLEDGE_ICON_MAX = 16;
+const KNOWLEDGE_FOLDERS_MAX = 100;
+const KNOWLEDGE_ENTRYPOINT_BYTES_MAX = 256 * 1024;
 
 function fail(message) {
   errors.push(message);
@@ -266,6 +279,58 @@ function checkKnowledgeSync(ruleFiles) {
       fail(`${knowledgeFile}: body drifted from ${path.relative(root, ruleFile)} — update the copy (frontmatter and the trailing "## Vibe scope note" section are excluded from the comparison)`);
     }
     counts.knowledgeSyncs += 1;
+  }
+}
+
+// Mirrors the host's knowledge loading rules (see the constants above): every folder under
+// <plugin>/ai.mistral.vibe/knowledge/ needs a KNOWLEDGE.md whose frontmatter satisfies
+// _KnowledgeMetadata, and the frontmatter name must equal the folder name.
+function checkKnowledgeHostConstraints() {
+  for (const pluginName of fs.readdirSync(pluginRoot)) {
+    const knowledgeRoot = path.join(pluginRoot, pluginName, 'ai.mistral.vibe', 'knowledge');
+    if (!fs.existsSync(knowledgeRoot)) continue;
+    const folders = fs.readdirSync(knowledgeRoot, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() || entry.isSymbolicLink())
+      .map((entry) => entry.name);
+    if (folders.length > KNOWLEDGE_FOLDERS_MAX) {
+      fail(`${knowledgeRoot}: ${folders.length} knowledge folders exceeds the host limit of ${KNOWLEDGE_FOLDERS_MAX}`);
+    }
+    for (const folder of folders) {
+      const file = path.join(knowledgeRoot, folder, 'KNOWLEDGE.md');
+      if (!fs.existsSync(file)) {
+        fail(`${file}: knowledge folder "${folder}" has no KNOWLEDGE.md (the host skips the folder with plugin.knowledge.invalid)`);
+        continue;
+      }
+      const size = fs.statSync(file).size;
+      if (size > KNOWLEDGE_ENTRYPOINT_BYTES_MAX) {
+        fail(`${file}: KNOWLEDGE.md is ${size} bytes, over the host entrypoint limit of ${KNOWLEDGE_ENTRYPOINT_BYTES_MAX}`);
+      }
+      const fields = frontmatter(file);
+      const name = (fields.name || '').trim();
+      if (!name) {
+        fail(`${file}: knowledge frontmatter needs a name`);
+      } else {
+        if (name.length > KNOWLEDGE_NAME_MAX || !KNOWLEDGE_NAME_PATTERN.test(name)) {
+          fail(`${file}: knowledge name "${name}" violates the host pattern ^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$ (max ${KNOWLEDGE_NAME_MAX} chars)`);
+        }
+        if (name !== folder) {
+          fail(`${file}: knowledge name "${name}" must match its directory "${folder}" (the host rejects mismatches)`);
+        }
+      }
+      const description = (fields.description || '').trim();
+      if (description.length < KNOWLEDGE_DESCRIPTION_MIN || description.length > KNOWLEDGE_DESCRIPTION_MAX) {
+        fail(`${file}: knowledge description is ${description.length} chars; the host requires ${KNOWLEDGE_DESCRIPTION_MIN}-${KNOWLEDGE_DESCRIPTION_MAX}`);
+      }
+      const displayName = (fields.display_name || '').trim();
+      if (displayName && displayName.length > KNOWLEDGE_DISPLAY_NAME_MAX) {
+        fail(`${file}: knowledge display_name is ${displayName.length} chars; the host allows at most ${KNOWLEDGE_DISPLAY_NAME_MAX}`);
+      }
+      const icon = (fields.icon || '').trim();
+      if (icon && icon.length > KNOWLEDGE_ICON_MAX) {
+        fail(`${file}: knowledge icon is ${icon.length} chars; the host allows at most ${KNOWLEDGE_ICON_MAX}`);
+      }
+      counts.knowledgeFiles += 1;
+    }
   }
 }
 
@@ -656,7 +721,7 @@ function checkK6McpSmokeTest(mcpServers) {
   // We only care about stdout: it must contain a JSON-RPC response with a result.
   const output = result.stdout || '';
   if (!output.includes('"result"') && !output.includes('"jsonrpc"')) {
-    fail(`k6 x mcp smoke test: no JSON-RPC response in stdout. stderr: ${(result.stderr || '').slice(0, 500)} (the first run may need network access to provision the k6 mcp extension; in offline environments rerun with --skip-k6-mcp)`);
+    fail(`k6 x mcp smoke test: no JSON-RPC response in stdout. stderr: ${(result.stderr || '').slice(0, 500)} (k6 x mcp needs network access on every run for automatic extension resolution — offline it exits 107 before the handshake, even with a warm build cache; in offline environments rerun with --skip-k6-mcp)`);
     return;
   }
   // Verify it looks like a proper initialize response
@@ -1020,6 +1085,7 @@ try {
   checkRepoPathReferences();
   const ruleFiles = checkRules();
   checkKnowledgeSync(ruleFiles);
+  checkKnowledgeHostConstraints();
   checkSkillsIndex(skillsByName);
   const hookRegistrations = checkHooks();
   checkHookSmokeTests(skillsByName, hookRegistrations);
@@ -1032,4 +1098,4 @@ if (errors.length) {
   for (const error of errors) console.error(`- ${error}`);
   process.exit(1);
 }
-console.log(`Validation passed: ${counts.plugins} plugins, ${counts.skills} skills, ${counts.agents} agents, ${counts.rules} rules, ${counts.knowledgeSyncs} knowledge syncs, ${counts.mcpDocRefs} MCP doc refs, ${counts.versionDocRefs} version doc refs, ${counts.resourceRefs} resource refs, ${counts.hooks} hooks, ${counts.hookSmokeTests} hook smoke tests, ${counts.guides} guides, ${counts.guideRefs} guide refs.`);
+console.log(`Validation passed: ${counts.plugins} plugins, ${counts.skills} skills, ${counts.agents} agents, ${counts.rules} rules, ${counts.knowledgeSyncs} knowledge syncs, ${counts.knowledgeFiles} knowledge files, ${counts.mcpDocRefs} MCP doc refs, ${counts.versionDocRefs} version doc refs, ${counts.resourceRefs} resource refs, ${counts.hooks} hooks, ${counts.hookSmokeTests} hook smoke tests, ${counts.guides} guides, ${counts.guideRefs} guide refs.`);

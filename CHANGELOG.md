@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `scripts/validate.mjs` gained `checkKnowledgeHostConstraints()`: it mirrors the Vibe host's knowledge-loading rules (verified in the 3.2.10 host source) — the frontmatter `name` must match the folder name and the host pattern, `description` must be 5-300 chars, `display_name` at most 100, `icon` at most 16, at most 100 knowledge folders per plugin, each `KNOWLEDGE.md` at most 256 KiB, and every knowledge folder needs its entrypoint file. Previously an invalid knowledge file passed validation and only failed at plugin load time. Every sub-check was seen failing first against tampered inputs (wrong name, 301-char description, over-long display_name/icon, oversized file, 103 folders, missing entrypoint).
+
+### Fixed
+
+- The k6 offline hint in `scripts/validate.mjs` claimed only "the first run may need network access"; empirically `k6 x mcp` needs network on **every** run (automatic extension resolution) and exits 107 offline even with a warm build cache. The hint now states this.
+- `docs/vibe-compat.md` rewritten against the 3.2.10 host source and dead-proxy experiments: `knowledge/` folders are host-loaded and validated (exact limits listed), `rules/` is not loaded at all, guides are knowledge folders and are loaded, `plugin.json` descriptions have no host length limit, and `qa_k6` requires network on every start.
+
 ## [0.2.0] - 2026-12-31
 
 Plugin versions in this release: `non-functional-testing` 0.2.0 and `test-automation` 0.2.0 (new functionality since 0.1.0); `qa-core`, `quality-gates`, `always-on-skills`, `print-tool-info`, `plan-explore-review-commit` 0.1.1 (fixes and doc corrections). The other six plugins (`ai-quality`, `api-testing`, `authoring`, `orchestration-basics`, `ui-api-automation`, `ui-api-automation-minimal`) are unchanged since 0.1.0 and remain at 0.1.0.
