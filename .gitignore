@@ -2,6 +2,7 @@ node_modules/
 .DS_Store
 /docs-internal/
 .vibe/logs/
-.qa/
+.qa/*
+!.qa/README.md
 .ai-outputs/
 __pycache__/

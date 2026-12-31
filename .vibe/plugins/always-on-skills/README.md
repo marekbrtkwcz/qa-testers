@@ -12,7 +12,7 @@ A project override must contain a `skills` array. Every entry needs non-empty `n
 
 ## Skills
 
-- None.
+- None of its own. The plugin references the `always-on-invariant` frontmatter of `unslop-tests` (test-automation), `unslop-answers` (ai-quality), and `communicating-quality-findings` (qa-core). `scripts/validate.mjs` keeps the texts in `hooks/always-on-skills.json` and the SKILL.md frontmatter in exact sync, in both directions.
 
 ## Subagents
 
@@ -21,6 +21,12 @@ A project override must contain a `skills` array. Every entry needs non-empty `n
 ## Knowledge
 
 - None.
+
+## Limitations
+
+- The post-tool hook matches only `write_file` / `edit` calls. Files changed through `bash` (`sed -i`, `git apply`, heredocs) get no reminder and no test-slop scan — keep test edits on the file tools.
+- The config is read once at session start. Editing the JSON mid-session has no effect until the next session.
+- `communicating-quality-findings` ships disabled by default because it adds report-shaping duties to every reply. Enable it per project with an `always-on-skills.json` placed directly in the project's `.vibe` directory; the hook prefers that file over the plugin default and falls back to the default on invalid JSON or an unsupported `version`.
 
 ## Hooks
 

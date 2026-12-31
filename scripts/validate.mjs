@@ -1099,7 +1099,17 @@ function checkHookSmokeTests(skillsByName, registrations) {
   });
 
   const invariant = (name) => skillsByName.get(name)?.fields['always-on-invariant'];
-  const expectedSession = `# Always-Apply Skills\n\nThese skills apply to every response in this workspace. They do not lapse when the topic changes.\n\n## unslop-tests\n\n${invariant('unslop-tests')}\n\n## unslop-answers\n\n${invariant('unslop-answers')}\n\nIf one of these conflicts with a task instruction, the task wins and the invariant still applies to how the result is reported.\n`;
+  const alwaysConfig = parseJson(path.join(pluginRoot, 'always-on-skills', 'hooks', 'always-on-skills.json'));
+  const scopeOf = (name) => {
+    const skill = alwaysConfig.skills.find((entry) => entry.name === name);
+    const patterns = skill.appliesTo && skill.appliesTo.length ? skill.appliesTo : ['*'];
+    return patterns.length === 1 && patterns[0].trim() === '*' ? null : patterns.join(', ');
+  };
+  const sessionBlock = (name) => {
+    const scope = scopeOf(name);
+    return `## ${name}\n\n${invariant(name)}\n\n${scope ? `Scope: ${scope}\n\n` : ''}`;
+  };
+  const expectedSession = `# Always-Apply Skills\n\nThese skills apply to every response in this workspace. They do not lapse when the topic changes.\n\n${sessionBlock('unslop-tests')}${sessionBlock('unslop-answers')}If one of these conflicts with a task instruction, the task wins and the invariant still applies to how the result is reported.\n`;
   const session = runHook(alwaysSessionHook, { cwd: root });
   try {
     const parsed = JSON.parse(session);
@@ -1127,6 +1137,18 @@ function checkHookSmokeTests(skillsByName, registrations) {
     { pattern: '*tests/* monorepo', file: 'packages/app/tests/foo.ts', matches: true },
     { pattern: '*/test/* monorepo', file: 'packages/app/test/foo.ts', matches: true },
     { pattern: '*/e2e/* monorepo', file: 'packages/app/e2e/foo.ts', matches: true },
+    { pattern: '*.test-d.* type test', file: 'src/types.test-d.ts', matches: true },
+    { pattern: '*.cy.* cypress spec', file: 'cypress/e2e/login.cy.ts', matches: true },
+    { pattern: 'cypress/* directory', file: 'cypress/support/commands.ts', matches: true },
+    { pattern: '*/cypress/* monorepo', file: 'packages/app/cypress/e2e/a.cy.ts', matches: true },
+    { pattern: '*__tests__/* jest/vitest dir', file: 'src/foo/__tests__/bar.ts', matches: true },
+    { pattern: 'test_*.py pytest', file: 'src/test_utils.py', matches: true },
+    { pattern: '*_test.py pytest next to source', file: 'src/utils_test.py', matches: true },
+    { pattern: '*_test.go', file: 'src/calc_test.go', matches: true },
+    { pattern: '*_test.rs', file: 'src/lib_test.rs', matches: true },
+    { pattern: '*Test.java', file: 'src/CalcTest.java', matches: true },
+    { pattern: '*Tests.java', file: 'src/CalcTests.java', matches: true },
+    { pattern: 'false positive: contest.py is not a test file', file: 'src/latest/contest.py', matches: false },
     { pattern: 'false positive: latest', file: 'src/latest/index.ts', matches: false },
     { pattern: 'false positive: contest', file: 'src/contest/score.ts', matches: false },
     { pattern: 'false positive: attest', file: 'src/attest/verify.ts', matches: false },
@@ -1164,7 +1186,7 @@ function checkHookSmokeTests(skillsByName, registrations) {
   checkHookCase('always-on-skills project config session override', () => {
     withProjectConfig(projectConfig, (projectDir, pluginData) => {
       const result = runHookCase(alwaysSessionHook, { cwd: projectDir }, pluginData);
-      const expected = `# Always-Apply Skills\n\nThese skills apply to every response in this workspace. They do not lapse when the topic changes.\n\n## project-only\n\nProject invariant literal.\n\nIf one of these conflicts with a task instruction, the task wins and the invariant still applies to how the result is reported.\n`;
+      const expected = `# Always-Apply Skills\n\nThese skills apply to every response in this workspace. They do not lapse when the topic changes.\n\n## project-only\n\nProject invariant literal.\n\nScope: src/*\n\nIf one of these conflicts with a task instruction, the task wins and the invariant still applies to how the result is reported.\n`;
       assert.equal(result.context, expected);
     });
   });
@@ -1198,6 +1220,10 @@ function checkHookSmokeTests(skillsByName, registrations) {
     }],
     ['empty appliesTo pattern', {
       skills: [{ name: 'project-only', invariant: 'Project invariant literal.', appliesTo: [''] }],
+    }],
+    ['unsupported config version', {
+      version: 2,
+      skills: [{ name: 'project-only', invariant: 'Project invariant literal.', appliesTo: ['src/*'] }],
     }],
   ];
   for (const [name, config] of invalidProjectConfigs) {
@@ -1273,6 +1299,28 @@ function checkHookSmokeTests(skillsByName, registrations) {
       const srcFile = path.join(dir, 'src', 'latest', 'index.ts');
       fs.mkdirSync(path.dirname(srcFile), { recursive: true });
       fs.writeFileSync(srcFile, 'test.skip("not a test dir", () => {});\n');
+      const out = runHook(testSlopHook, { cwd: dir, tool_name: 'write_file', tool_input: { file_path: srcFile } });
+      assert.equal(out, '');
+    });
+  });
+
+  checkHookCase('test-slop-guard flags pytest skip in *_test.py next to source', () => {
+    withTempDir((dir) => {
+      const testFile = path.join(dir, 'src', 'calc_test.py');
+      fs.mkdirSync(path.dirname(testFile), { recursive: true });
+      fs.writeFileSync(testFile, 'import pytest\n\n@pytest.mark.skip(reason="flaky")\ndef test_x():\n    pass\n');
+      const out = runHook(testSlopHook, { cwd: dir, tool_name: 'edit', tool_input: { file_path: testFile } });
+      const parsed = JSON.parse(out);
+      assert.match(parsed.hook_specific_output.additional_context, /\[test-skip\]/);
+      assert.match(parsed.hook_specific_output.additional_context, /calc_test\.py:3/);
+    });
+  });
+
+  checkHookCase('test-slop-guard ignores non-test files like src/latest/contest.py', () => {
+    withTempDir((dir) => {
+      const srcFile = path.join(dir, 'src', 'latest', 'contest.py');
+      fs.mkdirSync(path.dirname(srcFile), { recursive: true });
+      fs.writeFileSync(srcFile, 'test.skip("not a test file name", () => {});\n');
       const out = runHook(testSlopHook, { cwd: dir, tool_name: 'write_file', tool_input: { file_path: srcFile } });
       assert.equal(out, '');
     });

@@ -1,0 +1,3 @@
+# .qa — QA report artifacts
+
+Long-form artifacts referenced from chat messages (full finding lists, traceability matrices, raw run outputs) live here, as required by the `communicating-quality-findings` invariant: decisions in the message, the long artifact in a file. Only this README is committed; everything else under `.qa/` is gitignored so report artifacts never carry personal or environment-specific data into the repository.

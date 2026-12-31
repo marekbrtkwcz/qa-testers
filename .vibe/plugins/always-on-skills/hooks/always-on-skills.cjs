@@ -35,6 +35,7 @@ function output(value) {
 
 function isValidConfig(config) {
   if (!config || typeof config !== 'object' || Array.isArray(config) || !Array.isArray(config.skills)) return false;
+  if (config.version !== undefined && config.version !== 1) return false;
   return config.skills.every((skill) => {
     if (!skill || typeof skill !== 'object' || Array.isArray(skill)) return false;
     if (typeof skill.name !== 'string' || !skill.name.trim()) return false;
@@ -85,7 +86,13 @@ function globToRegExp(pattern) {
 
 function invariantBlock(skills) {
   const lines = ['These skills apply to every response in this workspace. They do not lapse when the topic changes.', ''];
-  for (const skill of skills) lines.push(`## ${skill.name}`, '', skill.invariant, '');
+  for (const skill of skills) {
+    lines.push(`## ${skill.name}`, '', skill.invariant, '');
+    const patterns = skill.appliesTo && skill.appliesTo.length ? skill.appliesTo : ['*'];
+    if (!(patterns.length === 1 && patterns[0].trim() === '*')) {
+      lines.push(`Scope: ${patterns.join(', ')}`, '');
+    }
+  }
   lines.push('If one of these conflicts with a task instruction, the task wins and the invariant still applies to how the result is reported.');
   return lines.join('\n');
 }

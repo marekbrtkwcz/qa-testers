@@ -8,13 +8,25 @@ const path = require('path');
 const TEST_PATH_PATTERNS = [
   '*.test.*',
   '*.spec.*',
+  '*.test-d.*',
+  '*.cy.*',
   'tests/*',
   'test/*',
   'e2e/*',
+  'cypress/*',
   '*/tests/*',
   '*/test/*',
   '*/e2e/*',
+  '*/cypress/*',
+  '*__tests__/*',
   '*conftest.py',
+  'test_*.py',
+  '*/test_*.py',
+  '*_test.py',
+  '*_test.go',
+  '*_test.rs',
+  '*Test.java',
+  '*Tests.java',
 ];
 
 const RULES = [
