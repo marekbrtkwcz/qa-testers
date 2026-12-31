@@ -1,6 +1,6 @@
 # Skills Index
 
-All 99 skills shipped in this project, one row per `SKILL.md` under `.vibe/plugins/`,
+All 100 skills shipped in this project, one row per `SKILL.md` under `.vibe/plugins/`,
 generated from the skill frontmatter and sorted by plugin, then skill name.
 
 ## Command vs. skill convention
@@ -17,7 +17,7 @@ The **Type** column comes from `disable-model-invocation` in the frontmatter:
 
 The **Description** column is the first sentence of the frontmatter `description`.
 
-Counts: 42 commands, 57 skills, 11 plugins with skills.
+Counts: 42 commands, 58 skills, 11 plugins with skills.
 
 | Plugin | Skill | Type | Description |
 | --- | --- | --- | --- |
@@ -46,6 +46,7 @@ Counts: 42 commands, 57 skills, 11 plugins with skills.
 | non-functional-testing | performance-reliability-plan | command | Designs a risk-based performance and reliability test strategy for a system's critical flows (objectives, workload types, and concrete smoke, load, stress, soak, and spike scenarios) and drafts scripts in the project's existing tool, defaulting to k6. |
 | non-functional-testing | testing-application-security | skill | Applies OWASP-informed security testing within a tester scope: an authorization gate before any probing, role and permission matrices, broken access control and IDOR checks (one user seeing the data of another by changing an ID in the URL), input validation and injection observation, session and auth behaviour, and safe reporting of findings. |
 | non-functional-testing | testing-performance-and-load | skill | Designs and runs performance and load tests: workload modelling from real traffic, thresholds tied to SLOs, warmup and ramp shapes, percentile-based analysis, and lightweight CI perf checks with k6 or Artillery. |
+| non-functional-testing | testing-web-vitals | skill | Measures and interprets browser-side performance with Core Web Vitals (LCP, INP, CLS) using Chrome DevTools performance traces and Lighthouse, sets budgets tied to user-facing targets, and reports regressions with evidence. |
 | orchestration-basics | orchestration-basics | command | A minimal orchestrator with three read-mostly helpers (planner, explorer, analyst) that shows how to split analysis and planning across subagents to save context, with stop gates for the user. |
 | plan-explore-review-commit | plan-explore-review-commit | command | A full delivery pipeline: a planner and an orchestrator drive architect, researcher, explorer, implementer, QA strategy, security, code review and docs subagents through small test-first phases, with a review and a user-approved commit after each. |
 | qa-core | bug-report | command | Turns rough tester notes, screenshots, logs, or observed behaviour into a developer-ready bug report with severity, reproducibility, confidence, and a missing-evidence checklist. |

@@ -8,6 +8,7 @@ This directory is a native project plugin discovered from `.vibe/plugins/` when 
 
 - `non-functional-testing:auditing-accessibility`
 - `non-functional-testing:testing-performance-and-load`
+- `non-functional-testing:testing-web-vitals`
 - `non-functional-testing:testing-application-security`
 - `non-functional-testing:a11y-webpage-audit`
 - `non-functional-testing:a11y-audit-deep-dive`

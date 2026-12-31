@@ -20,6 +20,7 @@ Most performance testing produces numbers nobody uses. The two causes are always
 - a performance regression is suspected between two releases
 - a performance result exists and needs interpreting
 - a CI check should catch obvious regressions before they ship
+- browser-side page speed (Core Web Vitals: LCP/INP/CLS) needs measuring — use `testing-web-vitals` instead; this skill owns backend load, capacity, and latency
 
 ## Operating Principles
 
@@ -205,6 +206,7 @@ For CI regression gates, always combine `--summary-export` with artifact upload 
 - `handling-sensitive-test-data` - when load test data is derived from production traffic
 - `automating-ci-test-pipelines` - for running the CI regression check and storing its history
 - `tech-debt-analysis` - when the bottleneck is structural rather than a single query
+- `testing-web-vitals` - for browser-side Core Web Vitals (LCP/INP/CLS) measured with Chrome DevTools traces, when the question is page speed rather than system capacity
 
 ## Definition of Done
 
