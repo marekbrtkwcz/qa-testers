@@ -46,8 +46,8 @@ The most common serious defect class, and the most testable by ordinary thorough
 
 ```
 Name: O'Brien
-Search: %' OR '1'='1
-Comment: <img src=x onerror=1>
+Search: ' OR '1'='1
+Comment: <img src=x onerror=alert(1)>
 Filter: ../../etc/passwd
 ```
 

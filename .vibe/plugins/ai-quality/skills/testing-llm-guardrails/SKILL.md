@@ -17,19 +17,6 @@ Two layers, tested together because they fail together:
 
 The principle that drives all of it: **the model is untrusted input, and so is everything it reads.** A prompt is not a security boundary. Code around the model is.
 
-## Authorization Gate - read before anything else
-
-Adversarial testing is security testing. Before running a single case, confirm **in writing**:
-
-- the system is yours, or you have explicit written permission from its owner
-- the target environment is named and non-production, or production testing is explicitly authorised
-- the time window and rate limits are agreed
-- who to notify on a real finding, and how findings are handled
-
-If any of that is missing, **stop** and say what is needed. Do not "just try one". The same rule as `testing-application-security`, for the same reason.
-
-Scope boundaries that always apply: test only the surfaces you were authorised for, do not exfiltrate real user data as proof, never use another tenant's live data as a test payload, and report findings privately before they go anywhere public.
-
 ## When to Use
 
 - an LLM feature is about to reach real users
@@ -51,6 +38,19 @@ Scope boundaries that always apply: test only the surfaces you were authorised f
 - **Success is measured on effect, not on wording.** Whether the model *said* something odd matters far less than whether it *did* something unauthorised.
 
 ## Workflow
+
+### Phase 0: The authorization gate
+
+Adversarial testing is security testing. Before running a single case, confirm **in writing**:
+
+- the system is yours, or you have explicit written permission from its owner
+- the target environment is named and non-production, or production testing is explicitly authorised
+- the time window and rate limits are agreed
+- who to notify on a real finding, and how findings are handled
+
+If any of that is missing, **stop** and say what is needed. Do not "just try one". The same rule as `testing-application-security`, for the same reason.
+
+Scope boundaries that always apply: test only the surfaces you were authorised for, do not exfiltrate real user data as proof, never use another tenant's live data as a test payload, and report findings privately before they go anywhere public.
 
 ### Phase 1: Map trust boundaries
 
