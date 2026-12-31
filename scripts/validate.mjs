@@ -821,8 +821,12 @@ function checkEvals(skillsByName) {
         fail(`${where}: invalid JSON: ${error.message}`);
         return;
       }
+      if (!testCase || typeof testCase !== 'object' || Array.isArray(testCase)) {
+        fail(`${where}: expected a JSON object`);
+        return;
+      }
       counts.evalCases += 1;
-      const id = testCase && typeof testCase.id === 'string' ? testCase.id.trim() : '';
+      const id = typeof testCase.id === 'string' ? testCase.id.trim() : '';
       if (!id) fail(`${where}: missing or empty "id"`);
       else if (seenIds.has(id)) fail(`${where}: duplicate case id "${id}" (first defined at ${seenIds.get(id)})`);
       else seenIds.set(id, where);
@@ -832,7 +836,13 @@ function checkEvals(skillsByName) {
         if (typeof value === 'string') references.push([field, value]);
         else if (Array.isArray(value)) value.forEach((v) => references.push([field, v]));
       }
-      for (const value of testCase.expect_inactive || []) references.push(['expect_inactive', value]);
+      if (testCase.expect_inactive !== undefined) {
+        if (!Array.isArray(testCase.expect_inactive)) {
+          fail(`${where}: "expect_inactive" must be an array`);
+        } else {
+          for (const value of testCase.expect_inactive) references.push(['expect_inactive', value]);
+        }
+      }
       for (const [field, name] of references) {
         if (typeof name === 'string' && name.trim() && !skillsByName.has(name.trim())) {
           fail(`${where}: ${field} references unknown skill "${name}"`);
