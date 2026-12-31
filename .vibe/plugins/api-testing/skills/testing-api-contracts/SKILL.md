@@ -58,7 +58,7 @@ Choose one per run. A single output that mixes provider defects with consumer ri
 
 The cheapest contract coverage is a validator attached to the existing API test suite. Every request the suite already sends gets its response validated for free.
 
-Recipes for `ajv`, `zod`, `openapi-response-validator`, and a Playwright `expect` extension are in `./resources/schema-validation-recipes.md`.
+Recipes for `ajv`, `zod`, `openapi-response-validator`, and a Playwright `expect` extension are in `./resources/schema-validation-recipes.md`; ready-to-use Playwright + strict Zod v4 starter templates live in `tests/api/templates/`.
 
 Rules for the validator:
 
@@ -79,9 +79,11 @@ For each endpoint in scope, check the cases in `./resources/contract-coverage-ch
 - **error responses** - one per documented status code
 - **pagination edges** - first page, last page, past the end
 
+For automated property-based / fuzz coverage directly from an OpenAPI or GraphQL spec (usable in subagents without MCP), run `schemathesis run <spec> --url <base-url>` against a local or authorized staging target to surface undocumented 5xx errors and schema mismatches.
+
 ### Phase 4: Diff the versions
 
-When a spec has changed, produce a compatibility verdict rather than a list of edits. Classify every change using `./resources/breaking-change-checklist.md`:
+When a spec has changed, produce a compatibility verdict rather than a list of edits. For deterministic OpenAPI breaking-change detection in CI or locally, run `oasdiff breaking <base-spec> <revision-spec> --fail-on ERR` (works in subagents as a plain CLI). Classify every change using `./resources/breaking-change-checklist.md`:
 
 | Class | Examples | Verdict |
 | --- | --- | --- |

@@ -49,6 +49,8 @@ Nothing else in this skill runs until this is complete. Work through `./resource
 
 If any line is missing, stop and get it. A missing authorization line is a blocking condition, not a formality to catch up on afterwards.
 
+When using the opt-in `security-scope-guard` Vibe hook, record the approved non-local hosts and expiry date in `.qa/authorized-targets.json` so tool calls outside scope are blocked deterministically.
+
 For third-party systems, a bug bounty scope statement counts as authorization for exactly what it lists and nothing else.
 
 ### Phase 1: Map the attack surface
@@ -129,6 +131,7 @@ When a response indicates a real injection path, **stop and report**. Confirming
 - local and session storage contents: tokens, personal data, sensitive values left behind
 - WebSocket connections and their origin validation
 - source maps, `.git` directories, and backup files reachable in the deployed environment
+- known vulnerable dependencies in lockfiles (OWASP A03:2025 Software Supply Chain Failures): run `osv-scanner scan -r .` locally or in CI and verify high/critical advisories are actually reachable before escalating
 
 ### Phase 6: Report
 

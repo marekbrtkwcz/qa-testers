@@ -115,7 +115,7 @@ test.describe('API: /users', () => {
 });
 ```
 
-The test asserts on data it created, so it would fail if the endpoint returned the wrong user or an empty body. An assertion such as `body.length >= 0` passes for any array and proves nothing.
+The test asserts on data it created, so it would fail if the endpoint returned the wrong user or an empty body. An assertion such as `body.length >= 0` passes for any array and proves nothing. Ready-to-use TypeScript starter templates (worker-scoped auth fixture and CRUD + strict Zod v4 contract spec) live in `tests/api/templates/`.
 
 ## Common Patterns
 

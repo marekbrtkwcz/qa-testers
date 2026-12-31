@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "secret-guard",
+  "version": "0.1.0",
+  "description": "Scans file write/edit payloads and staged git commits before execution for high-confidence secret shapes (private keys, cloud/API tokens, credentialed URLs) and blocks or warns.",
+  "author": {
+    "name": "qa-testers"
+  },
+  "license": "MIT",
+  "keywords": [
+    "hooks",
+    "security",
+    "secrets",
+    "sensitive-data",
+    "mistral-vibe"
+  ],
+  "extensions": {
+    "ai.mistral.vibe": {
+      "schemaVersion": 1,
+      "defaultEnabled": true
+    }
+  }
+}

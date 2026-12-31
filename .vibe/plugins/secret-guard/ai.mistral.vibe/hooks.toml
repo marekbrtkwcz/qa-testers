@@ -1,0 +1,7 @@
+[[hooks]]
+name = "secret-guard"
+type = "pre_tool"
+match = 're:(write_file|edit|file_system[.]write_file|file_system[.]edit|bash)'
+command = 'node "${PLUGIN_ROOT}/hooks/secret-guard.cjs"'
+timeout = 5
+description = "Block or warn before writing or committing high-confidence secrets."

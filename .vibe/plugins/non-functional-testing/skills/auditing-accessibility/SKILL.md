@@ -67,7 +67,7 @@ const results = await new AxeBuilder({ page })
   .analyze();
 ```
 
-Run it per state (dialog open, error shown, logged in), not only on page load; `.include(selector)` scopes it to a component. Every violation is a lead to confirm and deduplicate in Phase 3, not a finding as is.
+Run it per state (dialog open, error shown, logged in), not only on page load; `.include(selector)` scopes it to a component. Every violation is a lead to confirm and deduplicate in Phase 3, not a finding as is. Ready-to-use TypeScript Playwright + axe-core starter templates live in `tests/a11y/templates/`.
 
 Then cover the page or flow through these passes:
 

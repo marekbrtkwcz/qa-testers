@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Repo tooling & validator hardening (`scripts/`)**:
+  - `scripts/validate.mjs`: generalized MCP smoke testing (`smokeTestMcpServer` / `checkMcpSmokeTests`) with `--smoke-all-mcp` to verify JSON-RPC `initialize` handshakes for `qa_playwright` and `qa_chrome_devtools` alongside `qa_k6`; enabled `--smoke-all-mcp` in `.github/workflows/validate.yml`.
+  - `scripts/check-versions.mjs`: zero-dependency Node 26 script checking project pins (`.vibe/config.toml`, `.github/workflows/validate.yml`) and tracked packages in `docs/latest-versions.md` against npm registry, Node.js dist index, and GitHub Releases (`--pinned-only`, `--json`, `--fail-on-outdated`).
+  - `scripts/audit-skips.mjs`: deterministic silent-skip and waiver-expiry scanner (`markdown`/`json`, `--fail-on-expired`, `--fail-on-unwaived`) supporting `audit-quality-debt` and `governing-quality-waivers`.
+- **Three native Vibe guard hook plugins (`.vibe/plugins/`, 13 → 16 plugins, 3 → 6 hooks, 32 → 40 hook smoke tests)**:
+  - `test-slop-guard` (`post_tool`, `defaultEnabled: true`): scans edited test files for unwaived `.skip(`, `.only(`, `test.fixme(`, `waitForTimeout(`, `biome-ignore`, `eslint-disable`, `@ts-expect-error`/`@ts-ignore`/`@ts-nocheck`, `retries:`, and expired inline waivers (`waiver: YYYY-MM-DD`), returning `file:line` feedback in `additional_context`.
+  - `secret-guard` (`pre_tool`, `defaultEnabled: true`): blocks (`decision: "deny"`, or warns with `SECRET_GUARD_MODE=warn`) high-confidence secrets (PEM private keys, AWS/GitHub/Stripe/Slack tokens, credentialed URLs) before file writes/edits or `git commit`, while ignoring clearly synthetic fixtures.
+  - `security-scope-guard` (`pre_tool`, `defaultEnabled: false` opt-in): enforces the Phase 0 authorization gate by allowing local hosts and blocking non-local URLs unless listed and unexpired in `.qa/authorized-targets.json`.
+- **Optional CLI QA toolchain documentation**: added `oasdiff`, `osv-scanner` (OWASP A03:2025 Software Supply Chain Failures), `schemathesis`, `gitleaks`, and `@axe-core/playwright` to `docs/latest-versions.md`, with usage wired into `testing-api-contracts` and `testing-application-security`.
+- **Typed starter templates (`tests/a11y/templates/` and `tests/api/templates/`)**:
+  - `tests/a11y/templates/`: `wcag-aa-page.spec.ts` and `wcag-aa-flow.spec.ts` (Playwright + `@axe-core/playwright` WCAG 2.2 AA), plus `tsconfig.json` and `README.md`.
+  - `tests/api/templates/`: `auth-fixture.ts` (worker-scoped token cache) and `crud-contract.spec.ts` (Playwright `APIRequestContext` + strict Zod v4 contract schemas), plus `tsconfig.json` and `README.md`.
+  - Wired `tsc --noEmit` type-checking for both template directories into `.github/workflows/validate.yml`.
+
 ## [0.4.1] - 2026-12-31
 
 Plugin versions in this release: 11 plugins patch-bumped — `ai-quality` 0.2.1, `api-testing` 0.2.1, `authoring` 0.1.2, `non-functional-testing` 0.3.1, `orchestration-basics` 0.1.1, `plan-explore-review-commit` 0.1.2, `qa-core` 0.1.2, `quality-gates` 0.1.2, `test-automation` 0.3.1, `ui-api-automation` 0.1.1, and `ui-api-automation-minimal` 0.1.1 (version-drift refresh, Vibe 3.2.10 host limits and citations, OWASP Top 10:2025 alignment, and security-cluster / example-code fixes since 0.4.0). The other two plugins are unchanged: `always-on-skills` 0.1.2 and `print-tool-info` 0.1.1. Repo tooling also gained `evals/plugin_snapshot.py`, `evals/PILOT.md`, four security-cluster collision cases (10 → 14), and `checkEvals()` in `scripts/validate.mjs`.

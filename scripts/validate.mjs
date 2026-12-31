@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pluginRoot = path.join(root, '.vibe', 'plugins');
 const errors = [];
-const counts = { plugins: 0, skills: 0, agents: 0, rules: 0, knowledgeSyncs: 0, knowledgeFiles: 0, mcpDocRefs: 0, versionDocRefs: 0, resourceRefs: 0, hooks: 0, hookSmokeTests: 0, triggerAdvisories: 0, evalCases: 0, evalPyFiles: 0, guides: 0, guideRefs: 0 };
+const counts = { plugins: 0, skills: 0, agents: 0, rules: 0, knowledgeSyncs: 0, knowledgeFiles: 0, mcpDocRefs: 0, versionDocRefs: 0, resourceRefs: 0, hooks: 0, hookSmokeTests: 0, scriptChecks: 0, triggerAdvisories: 0, evalCases: 0, evalPyFiles: 0, guides: 0, guideRefs: 0 };
 const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
 // Minimum k6 version required for `k6 x mcp` (qa_k6 in .vibe/config.toml)
 const K6_MIN_VERSION = [0, 50, 0];
@@ -753,18 +753,7 @@ function checkK6Version() {
   }
 }
 
-function checkK6McpSmokeTest(mcpServers) {
-  // Sends a JSON-RPC initialize to the qa_k6 server configured in .vibe/config.toml and expects a
-  // valid response. Proves the MCP server starts and speaks the protocol, not just that the binary exists.
-  if (process.argv.includes('--skip-k6-mcp')) {
-    console.log('k6 x mcp smoke test: skipped (--skip-k6-mcp)');
-    return;
-  }
-  const server = mcpServers.get('qa_k6');
-  if (!server) {
-    fail('qa_k6 not found in .vibe/config.toml; cannot run the k6 x mcp smoke test');
-    return;
-  }
+function smokeTestMcpServer(name, server, { timeoutMs = 30000, offlineHint = '' } = {}) {
   const initRequest = JSON.stringify({
     jsonrpc: '2.0',
     id: 1,
@@ -778,29 +767,58 @@ function checkK6McpSmokeTest(mcpServers) {
   const result = spawnSync(server.command, server.args, {
     input: `${initRequest}\n`,
     encoding: 'utf8',
-    timeout: 30000,
+    timeout: timeoutMs,
   });
   if (result.error) {
     if (result.error.code === 'ENOENT') {
-      console.log(`${server.command} not found on PATH; skipping k6 x mcp smoke test`);
+      console.log(`${server.command} not found on PATH; skipping ${name} MCP smoke test`);
       return;
     }
-    fail(`k6 x mcp smoke test: failed to spawn: ${result.error.message}`);
+    fail(`${name} MCP smoke test: failed to spawn: ${result.error.message}`);
     return;
   }
-  // The process may be killed by timeout (expected — MCP servers run forever).
-  // We only care about stdout: it must contain a JSON-RPC response with a result.
   const output = result.stdout || '';
   if (!output.includes('"result"') && !output.includes('"jsonrpc"')) {
-    fail(`k6 x mcp smoke test: no JSON-RPC response in stdout. stderr: ${(result.stderr || '').slice(0, 500)} (k6 x mcp needs network access on every run for automatic extension resolution — offline it exits 107 before the handshake, even with a warm build cache; in offline environments rerun with --skip-k6-mcp)`);
+    fail(`${name} MCP smoke test: no JSON-RPC response in stdout. stderr: ${(result.stderr || '').slice(0, 500)}${offlineHint}`);
     return;
   }
-  // Verify it looks like a proper initialize response
   if (!output.includes('"serverInfo"') && !output.includes('"protocolVersion"')) {
-    fail(`k6 x mcp smoke test: response does not look like an initialize result. stdout: ${output.slice(0, 500)}`);
+    fail(`${name} MCP smoke test: response does not look like an initialize result. stdout: ${output.slice(0, 500)}`);
     return;
   }
-  console.log('k6 x mcp smoke test: OK (initialize handshake succeeded)');
+  console.log(`${name} MCP smoke test: OK (initialize handshake succeeded)`);
+}
+
+function checkMcpSmokeTests(mcpServers) {
+  // Sends a JSON-RPC initialize to configured MCP servers and expects a valid response.
+  // Proves each MCP server starts with its pinned flags and speaks the protocol.
+  if (process.argv.includes('--skip-k6-mcp')) {
+    console.log('k6 x mcp smoke test: skipped (--skip-k6-mcp)');
+  } else {
+    const k6Server = mcpServers.get('qa_k6');
+    if (!k6Server) {
+      fail('qa_k6 not found in .vibe/config.toml; cannot run the k6 x mcp smoke test');
+    } else {
+      smokeTestMcpServer('qa_k6', k6Server, {
+        timeoutMs: 30000,
+        offlineHint: ' (k6 x mcp needs network access on every run for automatic extension resolution — offline it exits 107 before the handshake, even with a warm build cache; in offline environments rerun with --skip-k6-mcp)',
+      });
+    }
+  }
+
+  if (process.argv.includes('--smoke-all-mcp')) {
+    for (const name of ['qa_playwright', 'qa_chrome_devtools']) {
+      const server = mcpServers.get(name);
+      if (!server) {
+        fail(`${name} not found in .vibe/config.toml; cannot run MCP smoke test`);
+        continue;
+      }
+      smokeTestMcpServer(name, server, {
+        timeoutMs: 60000,
+        offlineHint: ' (npx MCP servers may need network access on first run to download the pinned package)',
+      });
+    }
+  }
 }
 
 function checkEvals(skillsByName) {
@@ -1212,6 +1230,209 @@ function checkHookSmokeTests(skillsByName, registrations) {
       assert.match(result.stderr, /not valid JSON - using default/);
     });
   });
+
+  const testSlopHook = registrations.get('test-slop-guard:test-slop-guard');
+  const secretGuardHook = registrations.get('secret-guard:secret-guard');
+  const scopeGuardHook = registrations.get('security-scope-guard:security-scope-guard');
+  if (!testSlopHook || !secretGuardHook || !scopeGuardHook) {
+    fail('hook smoke tests require valid test-slop-guard, secret-guard, and security-scope-guard registrations');
+    return;
+  }
+
+  checkHookCase('test-slop-guard flags unwaived skip and waitForTimeout in test file', () => {
+    withTempDir((dir) => {
+      const testFile = path.join(dir, 'tests', 'login.spec.ts');
+      fs.mkdirSync(path.dirname(testFile), { recursive: true });
+      fs.writeFileSync(testFile, 'test.skip("flaky", async ({ page }) => {\n  await page.waitForTimeout(500);\n});\n');
+      const out = runHook(testSlopHook, { cwd: dir, tool_name: 'write_file', tool_input: { file_path: testFile } });
+      const parsed = JSON.parse(out);
+      assert.match(parsed.hook_specific_output.additional_context, /\[test-skip\]/);
+      assert.match(parsed.hook_specific_output.additional_context, /\[hard-wait\]/);
+    });
+  });
+
+  checkHookCase('test-slop-guard allows active waiver and flags expired waiver', () => {
+    withTempDir((dir) => {
+      const testFile = path.join(dir, 'tests', 'waived.spec.ts');
+      fs.mkdirSync(path.dirname(testFile), { recursive: true });
+      fs.writeFileSync(testFile, [
+        '// waiver: 2027-06-01 @qa waiting on upstream fix',
+        'test.skip("active", () => {});',
+        '// waiver: 2025-01-01 @qa old waiver',
+        'test.skip("expired", () => {});',
+      ].join('\n'));
+      const out = runHook(testSlopHook, { cwd: dir, tool_name: 'edit', tool_input: { file_path: testFile } }, { TEST_SLOP_GUARD_TODAY: '2026-12-31' });
+      const parsed = JSON.parse(out);
+      assert.match(parsed.hook_specific_output.additional_context, /waived\.spec\.ts:4/);
+      assert.equal(parsed.hook_specific_output.additional_context.includes('waived.spec.ts:2'), false);
+    });
+  });
+
+  checkHookCase('test-slop-guard ignores non-test paths like src/latest/index.ts', () => {
+    withTempDir((dir) => {
+      const srcFile = path.join(dir, 'src', 'latest', 'index.ts');
+      fs.mkdirSync(path.dirname(srcFile), { recursive: true });
+      fs.writeFileSync(srcFile, 'test.skip("not a test dir", () => {});\n');
+      const out = runHook(testSlopHook, { cwd: dir, tool_name: 'write_file', tool_input: { file_path: srcFile } });
+      assert.equal(out, '');
+    });
+  });
+
+  checkHookCase('secret-guard denies high-confidence secret in write_file', () => {
+    const out = runHook(secretGuardHook, {
+      cwd: root,
+      tool_name: 'write_file',
+      tool_input: { file_path: 'config.ts', content: 'const key = "AKIAIOSFODNN7REALKEY";\n' },
+    });
+    const parsed = JSON.parse(out);
+    assert.equal(parsed.decision, 'deny');
+    assert.match(parsed.reason, /aws-access-key/);
+  });
+
+  checkHookCase('secret-guard allows clearly synthetic fixtures', () => {
+    const out = runHook(secretGuardHook, {
+      cwd: root,
+      tool_name: 'write_file',
+      tool_input: { file_path: 'fixture.ts', content: 'const key = "AKIAIOSFODNN7REALKEY"; // synthetic fixture\n' },
+    });
+    assert.equal(out, '');
+  });
+
+  checkHookCase('secret-guard supports SECRET_GUARD_MODE=warn', () => {
+    const out = runHook(secretGuardHook, {
+      cwd: root,
+      tool_name: 'write_file',
+      tool_input: { file_path: 'key.pem', content: '-----BEGIN RSA PRIVATE KEY-----\n' },
+    }, { SECRET_GUARD_MODE: 'warn' });
+    const parsed = JSON.parse(out);
+    assert.equal(parsed.decision, undefined);
+    assert.match(parsed.hook_specific_output.additional_context, /private-key/);
+  });
+
+  checkHookCase('secret-guard denies LLM provider API keys', () => {
+    const out = runHook(secretGuardHook, {
+      cwd: root,
+      tool_name: 'write_file',
+      tool_input: { file_path: 'eval.ts', content: 'const apiKey = "sk-ant-api03-1234567890abcdefghijklmnop";\n' },
+    });
+    const parsed = JSON.parse(out);
+    assert.equal(parsed.decision, 'deny');
+    assert.match(parsed.reason, /llm-api-key/);
+  });
+
+  checkHookCase('security-scope-guard allows localhost and blocks unlisted external host', () => {
+    withTempDir((dir) => {
+      const localOut = runHook(scopeGuardHook, {
+        cwd: dir,
+        tool_name: 'bash',
+        tool_input: { command: 'curl http://localhost:3000/health' },
+      });
+      assert.equal(localOut, '');
+
+      const extOut = runHook(scopeGuardHook, {
+        cwd: dir,
+        tool_name: 'qa_playwright:browser_navigate',
+        tool_input: { url: 'https://staging.acme.test/login' },
+      });
+      const parsed = JSON.parse(extOut);
+      assert.equal(parsed.decision, 'deny');
+      assert.match(parsed.reason, /staging\.acme\.test/);
+    });
+  });
+
+  checkHookCase('security-scope-guard honors active, expired, and wildcard .qa/authorized-targets.json entries', () => {
+    withTempDir((dir) => {
+      const qaDir = path.join(dir, '.qa');
+      fs.mkdirSync(qaDir, { recursive: true });
+      fs.writeFileSync(path.join(qaDir, 'authorized-targets.json'), JSON.stringify({
+        targets: [
+          { host: 'staging.acme.test', expires: '2027-01-31' },
+          { host: '*.preview.acme.test', expires: '2027-01-31' },
+          { host: 'old.acme.test', expires: '2025-01-01' },
+        ],
+      }));
+      const allowed = runHook(scopeGuardHook, {
+        cwd: dir,
+        tool_name: 'bash',
+        tool_input: { command: 'curl https://staging.acme.test/api' },
+      }, { SECURITY_SCOPE_GUARD_TODAY: '2026-12-31' });
+      assert.equal(allowed, '');
+
+      const wildcardAllowed = runHook(scopeGuardHook, {
+        cwd: dir,
+        tool_name: 'bash',
+        tool_input: { command: 'curl https://pr-42.preview.acme.test/api' },
+      }, { SECURITY_SCOPE_GUARD_TODAY: '2026-12-31' });
+      assert.equal(wildcardAllowed, '');
+
+      const expired = runHook(scopeGuardHook, {
+        cwd: dir,
+        tool_name: 'bash',
+        tool_input: { command: 'curl https://old.acme.test/api' },
+      }, { SECURITY_SCOPE_GUARD_TODAY: '2026-12-31' });
+      const parsed = JSON.parse(expired);
+      assert.equal(parsed.decision, 'deny');
+      assert.match(parsed.reason, /expired/);
+    });
+  });
+}
+
+function checkRepoScripts() {
+  const scriptsDir = path.join(root, 'scripts');
+  const scriptFiles = walk(scriptsDir, (f) => f.endsWith('.mjs'));
+  for (const file of scriptFiles) {
+    const syntax = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8', timeout: 10000 });
+    counts.scriptChecks += 1;
+    if (syntax.status !== 0) {
+      fail(`${path.relative(root, file)}: syntax check failed: ${(syntax.stderr || '').trim()}`);
+    }
+  }
+
+  for (const name of ['check-versions.mjs', 'audit-skips.mjs']) {
+    const scriptPath = path.join(scriptsDir, name);
+    if (!fs.existsSync(scriptPath)) {
+      fail(`missing expected repo script: scripts/${name}`);
+      continue;
+    }
+    const help = spawnSync(process.execPath, [scriptPath, '--help'], { encoding: 'utf8', timeout: 10000 });
+    counts.scriptChecks += 1;
+    if (help.status !== 0 || !(help.stdout || '').includes('Usage:')) {
+      fail(`scripts/${name} --help smoke test failed (status ${help.status})`);
+    }
+  }
+
+  const auditScript = path.join(scriptsDir, 'audit-skips.mjs');
+  if (fs.existsSync(auditScript)) {
+    withTempDir((dir) => {
+      fs.writeFileSync(path.join(dir, 'sample.spec.ts'), [
+        '// waiver: 2027-06-01 @qa active',
+        'test.skip("a", () => {});',
+        '// waiver: 2024-01-01 @qa expired',
+        'test.skip("b", () => {});',
+        'page.waitForTimeout(100);',
+      ].join('\n'));
+      const jsonRun = spawnSync(process.execPath, [auditScript, dir, '--format', 'json'], { encoding: 'utf8', timeout: 10000 });
+      counts.scriptChecks += 1;
+      if (jsonRun.status !== 0) {
+        fail(`scripts/audit-skips.mjs JSON smoke test exited ${jsonRun.status}`);
+        return;
+      }
+      try {
+        const parsed = JSON.parse(jsonRun.stdout);
+        assert.equal(parsed.summary.total, 3);
+        assert.equal(parsed.summary.unwaived, 1);
+        assert.equal(parsed.summary.waivedActive, 1);
+        assert.equal(parsed.summary.waivedExpired, 1);
+      } catch (error) {
+        fail(`scripts/audit-skips.mjs JSON smoke test assertion failed: ${error.message}`);
+      }
+      const failRun = spawnSync(process.execPath, [auditScript, dir, '--fail-on-expired'], { encoding: 'utf8', timeout: 10000 });
+      counts.scriptChecks += 1;
+      if (failRun.status !== 1) {
+        fail(`scripts/audit-skips.mjs --fail-on-expired expected exit 1, got ${failRun.status}`);
+      }
+    });
+  }
 }
 
 try {
@@ -1224,7 +1445,7 @@ try {
   checkMcpReadmeDocs(mcpServers);
   checkVersionDocs(mcpServers);
   checkK6Version();
-  checkK6McpSmokeTest(mcpServers);
+  checkMcpSmokeTests(mcpServers);
   checkGeneratedArtifacts();
   checkResources();
   checkRepoPathReferences();
@@ -1236,6 +1457,7 @@ try {
   checkEvals(skillsByName);
   const hookRegistrations = checkHooks();
   checkHookSmokeTests(skillsByName, hookRegistrations);
+  checkRepoScripts();
 } catch (error) {
   errors.push(`validator crashed: ${error.stack || error.message}`);
 }
@@ -1245,4 +1467,4 @@ if (errors.length) {
   for (const error of errors) console.error(`- ${error}`);
   process.exit(1);
 }
-console.log(`Validation passed: ${counts.plugins} plugins, ${counts.skills} skills, ${counts.agents} agents, ${counts.rules} rules, ${counts.knowledgeSyncs} knowledge syncs, ${counts.knowledgeFiles} knowledge files, ${counts.mcpDocRefs} MCP doc refs, ${counts.versionDocRefs} version doc refs, ${counts.resourceRefs} resource refs, ${counts.hooks} hooks, ${counts.hookSmokeTests} hook smoke tests, ${counts.triggerAdvisories} trigger advisories, ${counts.guides} guides, ${counts.guideRefs} guide refs, ${counts.evalCases} eval cases, ${counts.evalPyFiles} eval Python files.`);
+console.log(`Validation passed: ${counts.plugins} plugins, ${counts.skills} skills, ${counts.agents} agents, ${counts.rules} rules, ${counts.knowledgeSyncs} knowledge syncs, ${counts.knowledgeFiles} knowledge files, ${counts.mcpDocRefs} MCP doc refs, ${counts.versionDocRefs} version doc refs, ${counts.resourceRefs} resource refs, ${counts.hooks} hooks, ${counts.hookSmokeTests} hook smoke tests, ${counts.scriptChecks} script checks, ${counts.triggerAdvisories} trigger advisories, ${counts.guides} guides, ${counts.guideRefs} guide refs, ${counts.evalCases} eval cases, ${counts.evalPyFiles} eval Python files.`);

@@ -83,7 +83,7 @@ The last row matters. A structural exception dressed as a waiver expires, gets r
 
 ### Phase 4: Inventory the silent skips
 
-The high-value pass, especially on an inherited repo. Work through `./resources/silent-skip-inventory.md`: skipped and quarantined tests, `.only` leaks, disabled lint rules, `@ts-expect-error` and `any` escapes, `continue-on-error` and `|| true` in CI, coverage ignores and excludes, lowered thresholds, raised retries, `--no-verify` habits, allowlisted secret-scan and audit findings.
+The high-value pass, especially on an inherited repo. Run `node scripts/audit-skips.mjs <repoPath>` when available for a deterministic `file:line` and waiver-expiry baseline, then work through `./resources/silent-skip-inventory.md`: skipped and quarantined tests, `.only` leaks, disabled lint rules, `@ts-expect-error` and `any` escapes, `continue-on-error` and `|| true` in CI, coverage ignores and excludes, lowered thresholds, raised retries, `--no-verify` habits, allowlisted secret-scan and audit findings.
 
 For each finding, one of three outcomes - and no fourth:
 

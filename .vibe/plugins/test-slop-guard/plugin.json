@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "test-slop-guard",
+  "version": "0.1.0",
+  "description": "Deterministically scans edited test files after write/edit tool calls for unwaived .skip, .only, waitForTimeout, lint/type suppressions, and expired waivers, returning exact file:line feedback to the model.",
+  "author": {
+    "name": "qa-testers"
+  },
+  "license": "MIT",
+  "keywords": [
+    "hooks",
+    "testing",
+    "quality-engineering",
+    "unslop-tests",
+    "mistral-vibe"
+  ],
+  "extensions": {
+    "ai.mistral.vibe": {
+      "schemaVersion": 1,
+      "defaultEnabled": true
+    }
+  }
+}

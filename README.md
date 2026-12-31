@@ -16,7 +16,7 @@ Plugin files are in `.vibe/plugins/`; shared MCP configuration is in `.vibe/conf
 qa-testers/
 ├── .vibe/
 │   ├── config.toml                     # Shared MCP servers: qa_playwright, qa_k6, qa_chrome_devtools (pinned versions)
-│   └── plugins/                        # 13 native Vibe plugins (hand-maintained)
+│   └── plugins/                        # 16 native Vibe plugins (hand-maintained)
 │       ├── ai-quality                  # Testing LLM features, guardrails, groundedness, agent skills
 │       ├── always-on-skills            # Keeps always-apply skill invariants in force for the whole session
 │       ├── api-testing                 # API test automation with Playwright and contract testing
@@ -27,7 +27,10 @@ qa-testers/
 │       ├── print-tool-info             # Logs tool name, argument keys, time, and cwd before each tool call
 │       ├── qa-core                     # Test design, planning, exploratory testing, traceability, bug reports
 │       ├── quality-gates               # Quality contracts, change gates, waivers, release readiness, metrics
+│       ├── secret-guard                # Pre-tool hook blocking/warning on high-confidence secrets before write/commit
+│       ├── security-scope-guard        # Opt-in pre-tool hook enforcing .qa/authorized-targets.json (Phase 0 gate)
 │       ├── test-automation             # Unit tests, TDD, Playwright, mocking, visual regression, test review
+│       ├── test-slop-guard             # Post-tool hook flagging unwaived skips, waits, suppressions, expired waivers
 │       ├── ui-api-automation           # Full UI + API suite: explore, plan, implement, review, verify
 │       └── ui-api-automation-minimal   # Compact UI + API pack for a small first batch of tests
 ├── docs/
@@ -36,8 +39,12 @@ qa-testers/
 │   ├── activation-collisions.cases.jsonl  # Skill-eval collision cases (JSONL; prepared, not yet executed)
 │   └── README.md                         # Suite convention and run protocol
 ├── scripts/
-│   └── validate.mjs                    # Project validator: structure, references, MCP config, k6 smoke test, hooks
+│   ├── audit-skips.mjs                 # Deterministic silent-skip & waiver-expiry scanner (markdown/JSON)
+│   ├── check-versions.mjs              # Checks pinned & tracked tool versions against npm/GitHub releases
+│   └── validate.mjs                    # Project validator: structure, references, MCP config, smoke tests, hooks
 ├── tests/
+│   ├── a11y/templates/                 # Playwright + @axe-core/playwright WCAG 2.2 AA templates
+│   ├── api/templates/                  # Playwright APIRequestContext + Zod v4 contract templates
 │   └── perf/
 │       └── templates/                  # k6 script templates: load, stress, spike, soak, ci-check
 ├── .k6/
@@ -50,13 +57,18 @@ qa-testers/
 
 ## Included
 
-- 13 native Vibe plugins.
-- 103 skill entry points, 47 native subagents, and 15 knowledge entries.
+- 16 native Vibe plugins (including 5 hook plugins: `always-on-skills`, `print-tool-info`, `test-slop-guard`, `secret-guard`, and opt-in `security-scope-guard`).
+- 103 skill entry points, 47 native subagents, 15 knowledge entries, and 6 native hooks.
 - Shared Playwright, k6, and Chrome DevTools MCP configuration in `.vibe/config.toml`.
+- Ready-to-use TypeScript starter templates under `tests/perf/templates/` (k6), `tests/a11y/templates/` (Playwright + axe-core), and `tests/api/templates/` (Playwright + Zod v4).
 
 ## Validation
 
-Run `node scripts/validate.mjs`. It checks project structure, references, shared MCP configuration, the local k6 version (minimum `v0.50.0` for `k6 x mcp`, skipped when k6 is not installed), a live `k6 x mcp` JSON-RPC initialize smoke test (skipped when k6 is not installed), hook registration and hook smoke tests; it does not replace `/reload-plugins` or live MCP tests. Offline or behind a blocking proxy, run `node scripts/validate.mjs --skip-k6-mcp`: `k6 x mcp` needs network access on every run (automatic extension resolution) and exits 107 before the handshake otherwise (see [docs/vibe-compat.md](docs/vibe-compat.md)).
+Run `node scripts/validate.mjs`. It checks project structure, references, shared MCP configuration, the local k6 version (minimum `v0.50.0` for `k6 x mcp`, skipped when k6 is not installed), a live `k6 x mcp` JSON-RPC initialize smoke test (skipped when k6 is not installed), hook registration and hook smoke tests; it does not replace `/reload-plugins` or live MCP tests. Pass `--smoke-all-mcp` to also run the JSON-RPC initialize handshake for `qa_playwright` and `qa_chrome_devtools` (used in CI). Offline or behind a blocking proxy, run `node scripts/validate.mjs --skip-k6-mcp`: `k6 x mcp` needs network access on every run (automatic extension resolution) and exits 107 before the handshake otherwise (see [docs/vibe-compat.md](docs/vibe-compat.md)).
+
+Additional repo scripts:
+- `node scripts/check-versions.mjs [--pinned-only] [--json] [--fail-on-outdated]` — checks pinned and tracked tool versions against npm registry and GitHub Releases.
+- `node scripts/audit-skips.mjs [dir] [--format markdown|json] [--fail-on-expired] [--fail-on-unwaived]` — deterministic silent-skip and waiver-expiry scanner supporting `audit-quality-debt` and `governing-quality-waivers`.
 
 GitHub Actions runs the same command on every push and pull request (`.github/workflows/validate.yml`) and fails on a non-zero exit. The check is advisory until `Validate / validate` is configured as a required check in branch protection.
 

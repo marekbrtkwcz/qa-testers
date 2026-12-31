@@ -86,6 +86,18 @@ Aktualizacja: 2026-12-31. Źródło: npm registry, GitHub releases.
 | Vue | 3.5.48 | |
 | Svelte | 5.63.0 | Svelte 5 = runes mode. |
 
+## Opcjonalny toolchain CLI QA (API, Security, A11y)
+
+Lekkie narzędzia CLI działające zarówno lokalnie, jak i w subagentach Vibe (w przeciwieństwie do MCP, których nazwani subagenci nie dziedziczą — zob. `docs/vibe-compat.md`). Aktualne wersje z rejestrów sprawdzisz komendą `node scripts/check-versions.mjs`.
+
+| Narzędzie | Źródło | Zastosowanie w projekcie |
+|---|---|---|
+| **oasdiff** | GitHub `oasdiff/oasdiff` | Deterministyczne wykrywanie breaking changes w OpenAPI (`testing-api-contracts`, `scope-change-gate`). |
+| **osv-scanner** | GitHub `google/osv-scanner` | Skanowanie podatności w lockfile'ach — domyka OWASP A03:2025 (`testing-application-security`). |
+| **schemathesis** | PyPI `schemathesis` | Property-based / fuzz testing API z OpenAPI i GraphQL (`testing-api-contracts`, `testing-non-rest-apis`). |
+| **gitleaks** | GitHub `gitleaks/gitleaks` | Skanowanie sekretów w diffach i historii git (`handling-sensitive-test-data`). |
+| **@axe-core/playwright** | npm `@axe-core/playwright` | Zautomatyzowane audyty WCAG 2.2 AA w Playwright (`auditing-accessibility`, `tests/a11y/templates/`). |
+
 ## Projekt qa-testers — co mamy zpinowane
 
 | Narzędzie | W projekcie | Najnowsza | Status |

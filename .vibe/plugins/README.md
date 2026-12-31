@@ -1,6 +1,6 @@
 # Mistral Vibe project plugins
 
-13 hand-maintained plugins: 103 skill entry points (61 source skills, 38 commands, 4 pack orchestrators), 47 native subagents and 15 knowledge entries.
+16 hand-maintained plugins: 103 skill entry points (61 source skills, 38 commands, 4 pack orchestrators), 47 native subagents, 15 knowledge entries, and 6 native hooks.
 
 ## Source of truth
 
@@ -38,3 +38,6 @@ This repository is Vibe-only. Edit plugin files under `.vibe/plugins/` and share
 - `.vibe/plugins/ui-api-automation-minimal/`
 - `.vibe/plugins/always-on-skills/`
 - `.vibe/plugins/print-tool-info/`
+- `.vibe/plugins/test-slop-guard/`
+- `.vibe/plugins/secret-guard/`
+- `.vibe/plugins/security-scope-guard/`

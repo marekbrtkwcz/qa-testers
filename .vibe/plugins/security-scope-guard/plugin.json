@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "security-scope-guard",
+  "version": "0.1.0",
+  "description": "Enforces the Phase 0 authorization gate before network, browser, or load-testing tool calls target non-local hosts by checking .qa/authorized-targets.json.",
+  "author": {
+    "name": "qa-testers"
+  },
+  "license": "MIT",
+  "keywords": [
+    "hooks",
+    "security",
+    "authorization-gate",
+    "owasp",
+    "mistral-vibe"
+  ],
+  "extensions": {
+    "ai.mistral.vibe": {
+      "schemaVersion": 1,
+      "defaultEnabled": false
+    }
+  }
+}
