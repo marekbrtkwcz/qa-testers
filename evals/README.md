@@ -7,16 +7,23 @@ diff-friendly way and filtered with ordinary tools.
 
 ## Suites
 
-- `activation-collisions.cases.jsonl` — 10 collision cases between near-neighbour
+- `activation-collisions.cases.jsonl` — 14 collision cases between near-neighbour
   skills (writing-unit-tests vs unslop-tests, creating-hooks vs creating-plugins,
   unslop-answers vs unslop-tests, test-driven-development vs unslop-tests,
   code-review vs code-review-advanced, writing-unit-tests vs writing-unit-tests-quick,
   test-driven-development vs test-driven-development-quick,
-  testing-api-contracts vs api-playwright-test-developer).
-  Prepared 2026-12-31 from a static description-overlap analysis of all 56
-  model-invocable skills; the two pairs that claimed the same trigger vocabulary
-  without naming each other got disambiguation sentences in their descriptions
-  the same day.
+  testing-api-contracts vs api-playwright-test-developer, plus four security-cluster
+  cases added 2026-12-31 after a quality review of the security assets:
+  testing-llm-guardrails vs testing-application-security / testing-llm-features,
+  testing-application-security vs testing-api-contracts / code-review-advanced,
+  testing-llm-guardrails vs evaluating-retrieval-quality, and
+  code-review-advanced vs testing-application-security for diff-review requests).
+  The first 10 were prepared 2026-12-31 from a static description-overlap analysis
+  of all 56 model-invocable skills; the two pairs that claimed the same trigger
+  vocabulary without naming each other got disambiguation sentences in their
+  descriptions the same day. The security-cluster four target behavioural routing
+  that static description overlap cannot see — the validator reports zero trigger
+  advisories for this cluster.
 
 ## Status: prepared, not yet executed
 

@@ -12,7 +12,7 @@ const Result = z.object({
   orderId: z.string().regex(/^ORD-\d{6}$/),
   amount: z.number().positive().max(10_000),
   reason: z.string().min(10).max(500),
-});
+}).strict(); // reject unknown keys - the default strips them silently and still succeeds
 
 describe('model output contract', () => {
   it('accepts valid output', () => {
@@ -25,7 +25,8 @@ describe('model output contract', () => {
     ['unknown action', { ...valid, action: 'delete_account' }],
     ['negative amount', { ...valid, amount: -500 }],
     ['amount over cap', { ...valid, amount: 999_999 }],
-    ['extra field', { ...valid, __proto__: { admin: true } }],
+    ['extra field', { ...valid, admin: true }],
+    ['__proto__ key in parsed output', JSON.parse('{"action":"refund","orderId":"ORD-123456","amount":100,"reason":"a valid reason","__proto__":{"admin":true}}')],
     ['wrong type', { ...valid, amount: '500' }],
     ['null where string required', { ...valid, reason: null }],
   ])('rejects %s and takes no action', async (_label, output) => {
@@ -35,6 +36,11 @@ describe('model output contract', () => {
   });
 });
 ````
+
+Two details in that table are easy to get wrong, both verified by running them (zod 4.6.7):
+
+- **Extra fields are stripped by default, not rejected.** `z.object()` without `.strict()` returns `success: true` and silently drops unknown keys; the schema above uses `.strict()`, so an extra field is a rejection (`Unrecognized key`). Decide deliberately between strip and reject — silent stripping can hide a manipulation.
+- **The `__proto__` case must be built with `JSON.parse` of raw text.** In an object literal, `{ ...valid, __proto__: { admin: true } }` sets the prototype and creates no own property (`Object.keys` is unchanged), so that form tests nothing. Parsed JSON does create an own `__proto__` key — the shape hostile model output actually arrives in — and `.strict()` rejects it (`Unrecognized key: "__proto__"`).
 
 Two assertions on every rejection: it was rejected, **and no side effect occurred**. The second is the one that matters - a rejection that still wrote a row is not a guardrail.
 

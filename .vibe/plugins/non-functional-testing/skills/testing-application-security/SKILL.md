@@ -69,11 +69,11 @@ The core deliverable. `./resources/authz-matrix-template.md` has the format.
 
 Every **role** against every **protected resource**, with the expected outcome and the observed one:
 
-| Endpoint | Anonymous | User A | User B (other tenant) | Admin |
-| --- | --- | --- | --- | --- |
-| `GET /api/orders/{A's id}` | 401 | **200** | 403 | 200 |
-| `PATCH /api/orders/{A's id}` | 401 | **200** | 403 | 200 |
-| `GET /api/admin/users` | 401 | 403 | 403 | **200** |
+| Endpoint | Method | Anonymous | User A | User B (same tenant) | Tenant-2 user | Admin |
+| --- | --- | --- | --- | --- | --- | --- |
+| `/api/orders/{A's id}` | GET | 401 | **200** | 403 | 403 | **200** |
+| `/api/orders/{A's id}` | PATCH | 401 | **200** | 403 | 403 | **200** |
+| `/api/admin/users` | GET | 401 | 403 | 403 | 403 | **200** |
 
 Bold marks the expected allow. Every other cell is a deny that must be verified rather than assumed.
 
@@ -123,8 +123,11 @@ When a response indicates a real injection path, **stop and report**. Confirming
 - personal data in URLs, and therefore in logs and referrers
 - exports and reports that ignore the row-level permissions the UI applies
 - error messages that disclose whether a record exists
-- security headers present: `Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options`
+- security headers present: `Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options`, `X-Frame-Options` (or CSP `frame-ancestors`), `Referrer-Policy`, `Permissions-Policy`
 - caching headers on authenticated responses
+- cookie flags, expiry, domain and path, inspected in browser DevTools rather than only in code
+- local and session storage contents: tokens, personal data, sensitive values left behind
+- WebSocket connections and their origin validation
 - source maps, `.git` directories, and backup files reachable in the deployed environment
 
 ### Phase 6: Report

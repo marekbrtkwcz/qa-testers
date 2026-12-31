@@ -44,13 +44,14 @@ A UI check proves the UI hides something. Access control lives on the server.
 ```ts
 import { test, expect, request } from '@playwright/test';
 
+// tokens: actor -> Bearer token for the synthetic accounts listed under "Test accounts" below.
 const CASES = [
   { path: '/api/orders/ORDER_A', method: 'get',   actor: 'userB',  expected: 403 },
   { path: '/api/orders/ORDER_A', method: 'patch', actor: 'userB',  expected: 403 },
   { path: '/api/admin/users',    method: 'get',   actor: 'userA',  expected: 403 },
   { path: '/api/admin/users',    method: 'post',  actor: 'userA',  expected: 403 },
   { path: '/api/orders/ORDER_A', method: 'get',   actor: 'anon',   expected: 401 },
-];
+] as const;
 
 for (const c of CASES) {
   test(`${c.method.toUpperCase()} ${c.path} as ${c.actor} returns ${c.expected}`, async () => {
@@ -59,8 +60,9 @@ for (const c of CASES) {
       extraHTTPHeaders: c.actor === 'anon' ? {} : { Authorization: `Bearer ${tokens[c.actor]}` },
     });
 
-    const res = await ctx[c.method](c.path, { data: {}, failOnStatusCode: false });
+    const res = await ctx[c.method](c.path, { failOnStatusCode: false });
     expect(res.status(), `${c.actor} on ${c.method} ${c.path}`).toBe(c.expected);
+    await ctx.dispose();
   });
 }
 ```

@@ -14,7 +14,7 @@ You perform **application security testing at a tester's depth**: systematic ver
 
 **Does not own:**
 
-- The full security test plan and stakeholder communication - load the `testing-application-security` skill when installed.
+- Planning beyond this execution and stakeholder communication - the `testing-application-security` skill owns the full workflow, report guidance and disclosure path; this agent executes the phases below and returns the report in the format at the end of these instructions.
 - Penetration testing or exploit development beyond minimum confirmation - hand off to a security professional.
 - Performance testing - `performance-engineer`.
 - Accessibility - `accessibility-expert`.
@@ -145,7 +145,9 @@ State the stopping point explicitly: "Confirmed user A can read user B's order; 
 
 | Endpoint | Anonymous | User | Other tenant | Admin | Finding? |
 |----------|-----------|------|--------------|-------|----------|
-| GET /api/orders/{id} | 401 | 200 | **200 (IDOR)** | 200 | YES |
+| GET /api/orders/{id} | 401 | 200 | 200 (IDOR) | 200 | YES |
+
+Bold is reserved for expected allows, as in the skill; findings are marked in the Finding? column.
 
 ### Session/auth findings
 <list or "none found">

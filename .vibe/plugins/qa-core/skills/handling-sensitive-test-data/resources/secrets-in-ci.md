@@ -121,10 +121,13 @@ A backstop, not the control.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 ```
 
-Locally, as a pre-commit hook:
+Locally, as a pre-commit hook. **gitleaks is a Go binary, not an npm package** — install it from the official project (github.com/gitleaks/gitleaks: pre-built releases, `brew install gitleaks`, Docker `ghcr.io/gitleaks/gitleaks`) or use the pre-commit framework config from its README. Do not run `npx gitleaks`: the npm name belongs to an unrelated project (verified with `npm view gitleaks` — repository `github.com/ycjcl868/gitleaks`, a "custom rules" collection), so that command would install something that is not the secret scanner.
 
 ```bash
-npx gitleaks protect --staged --redact
+# staged changes, current command forms (v8.19.0+ deprecated detect/protect;
+# check `gitleaks --help` for the flags of your installed version):
+git diff --cached | gitleaks stdin --redact --verbose
+# older documentation shows: gitleaks protect --staged --redact   (deprecated since v8.19.0)
 ```
 
 Scanners find known formats. A custom internal token with no recognizable shape passes straight through. Treat a clean scan as the absence of the obvious mistakes, not as proof.
