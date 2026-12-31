@@ -41,6 +41,7 @@ qa-testers/
 ├── scripts/
 │   ├── audit-skips.mjs                 # Deterministic silent-skip & waiver-expiry scanner (markdown/JSON)
 │   ├── check-versions.mjs              # Checks pinned & tracked tool versions against npm/GitHub releases
+│   ├── ci-local.sh                     # One local command equal to CI: pinned tsc type-checks + validator
 │   └── validate.mjs                    # Project validator: structure, references, MCP config, smoke tests, hooks
 ├── tests/
 │   ├── a11y/templates/                 # Playwright + @axe-core/playwright WCAG 2.2 AA templates
@@ -64,13 +65,15 @@ qa-testers/
 
 ## Validation
 
-Run `node scripts/validate.mjs`. It checks project structure, references, shared MCP configuration, the local k6 version (minimum `v0.50.0` for `k6 x mcp`, skipped when k6 is not installed), a live `k6 x mcp` JSON-RPC initialize smoke test (skipped when k6 is not installed), hook registration and hook smoke tests; it does not replace `/reload-plugins` or live MCP tests. Pass `--smoke-all-mcp` to also run the JSON-RPC initialize handshake for `qa_playwright` and `qa_chrome_devtools` (used in CI). Offline or behind a blocking proxy, run `node scripts/validate.mjs --skip-k6-mcp`: `k6 x mcp` needs network access on every run (automatic extension resolution) and exits 107 before the handshake otherwise (see [docs/vibe-compat.md](docs/vibe-compat.md)).
+Run `bash scripts/ci-local.sh` — the one local command that is exactly CI (`.github/workflows/validate.yml` runs the same script after setting up Node.js and k6). It type-checks the k6/a11y/API templates with pinned npm versions (the validator itself does not run `tsc`) and then runs the validator with `--smoke-all-mcp`. Offline or behind a blocking proxy, run `VALIDATE_ARGS="--skip-k6-mcp" bash scripts/ci-local.sh`: `k6 x mcp` needs network access on every run (automatic extension resolution) and exits 107 before the handshake otherwise (see [docs/vibe-compat.md](docs/vibe-compat.md)).
+
+Run `node scripts/validate.mjs` alone for just the structural checks. It checks project structure, references, shared MCP configuration, the local k6 version (minimum `v0.50.0` for `k6 x mcp`, skipped when k6 is not installed), a live `k6 x mcp` JSON-RPC initialize smoke test (skipped when k6 is not installed), hook registration and hook smoke tests; it does not replace `/reload-plugins` or live MCP tests. Pass `--smoke-all-mcp` to also run the JSON-RPC initialize handshake for `qa_playwright` and `qa_chrome_devtools` (used in CI).
 
 Additional repo scripts:
 - `node scripts/check-versions.mjs [--pinned-only] [--json] [--fail-on-outdated]` — checks pinned and tracked tool versions against npm registry and GitHub Releases.
 - `node scripts/audit-skips.mjs [dir] [--format markdown|json] [--fail-on-expired] [--fail-on-unwaived]` — deterministic silent-skip and waiver-expiry scanner supporting `audit-quality-debt` and `governing-quality-waivers`.
 
-GitHub Actions runs the same command on every push and pull request (`.github/workflows/validate.yml`) and fails on a non-zero exit. The check is advisory until `Validate / validate` is configured as a required check in branch protection.
+GitHub Actions runs `bash scripts/ci-local.sh` on every push and pull request (`.github/workflows/validate.yml`) and fails on a non-zero exit. `Validate / validate` is configured as a required check on `main` in branch protection, so a red run blocks the merge.
 
 ## Tool versions
 
@@ -128,7 +131,7 @@ K6_WEB_DASHBOARD=true k6 run tests/perf/templates/load.ts
 # Opens http://localhost:5665 — live VUs, RPS, p95/p99, error rate
 ```
 
-Ready-made k6 script templates in **TypeScript** live in [`tests/perf/templates/`](tests/perf/templates/) (load, stress, spike, soak, CI check). k6 v0.57+ runs `.ts` natively via esbuild — no build step. Type-check in CI with `cd tests/perf && npm install --no-save typescript @types/k6 && npx tsc --noEmit -p tsconfig.json` (see `.github/workflows/validate.yml`).
+Ready-made k6 script templates in **TypeScript** live in [`tests/perf/templates/`](tests/perf/templates/) (load, stress, spike, soak, CI check). k6 v0.57+ runs `.ts` natively via esbuild — no build step. Type-check (CI and locally) with `bash scripts/ci-local.sh`, which pins the npm versions and runs `tsc --noEmit` in `tests/perf`, `tests/a11y` and `tests/api` (see `.github/workflows/validate.yml`).
 
 ## Contributing
 
