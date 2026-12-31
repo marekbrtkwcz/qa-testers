@@ -1,6 +1,6 @@
 # Latest Library Versions — grudzień 2026
 
-Referencja najnowszych stabilnych wersji kluczowych bibliotek i narzędzi JS/TS.
+Referencja najnowszych stabilnych wersji narzędzi QA (testy, lint/format, MCP, bezpieczeństwo, kontrakty API). Celowo bez frameworków frontendowych i ORM — te tylko się starzeją tutaj; śledź je w projekcie, który ich używa.
 Aktualizacja: 2026-12-31. Źródło: npm registry, GitHub releases.
 
 > Zasada projektu: w `.vibe/config.toml` pinujemy dokładne wersje (bez `^`, bez `@latest`). Ta tabela pokazuje co jest aktualne — zanim zrobisz bump, uruchom `node scripts/validate.mjs`.
@@ -24,7 +24,6 @@ Aktualizacja: 2026-12-31. Źródło: npm registry, GitHub releases.
 | Prettier | 3.10.3 | Niepotrzebny gdy używasz Biome. |
 | esbuild | 0.28.2 | Szybki bundler, używany przez Vite/Playwright/k6. |
 | tsx | 4.23.18 | Uruchamia `.ts` bezpośrednio (`tsx script.ts`). |
-| Vite | 8.4.6 | |
 
 ## Testowanie
 
@@ -64,27 +63,9 @@ Aktualizacja: 2026-12-31. Źródło: npm registry, GitHub releases.
 | Narzędzie | Najnowsza | Uwagi |
 |---|---|---|
 | @types/node | 26.6.12 | Dopasowane do Node 26. |
-| @types/react | 19.3.4 | |
-| @types/express | 5.0.6 | Dla express 5. |
 | @types/k6 | 2.4.1 | Do TypeScriptowych skryptów k6. |
 | @tsconfig/node26 | 26.0.2 | Baseline tsconfig dla Node 26. |
 | @dotenvx/dotenvx | 2.38.2 | Szyfrowane env vars. |
-
-## Bazy danych & ORM
-
-| Narzędzie | Najnowsza | Uwagi |
-|---|---|---|
-| drizzle-orm | 0.45.4 | Type-safe SQL ORM. |
-| @prisma/client | 7.10.1 | Prisma 7. |
-
-## Frameworki frontend
-
-| Narzędzie | Najnowsza | Uwagi |
-|---|---|---|
-| React | 19.3.1 | |
-| Next.js | 16.5.3 | App Router domyślny. |
-| Vue | 3.5.48 | |
-| Svelte | 5.63.0 | Svelte 5 = runes mode. |
 
 ## Opcjonalny toolchain CLI QA (API, Security, A11y)
 

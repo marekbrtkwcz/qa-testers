@@ -42,7 +42,8 @@ qa-testers/
 │   ├── audit-skips.mjs                 # Deterministic silent-skip & waiver-expiry scanner (markdown/JSON)
 │   ├── check-versions.mjs              # Checks pinned & tracked tool versions against npm/GitHub releases
 │   ├── ci-local.sh                     # One local command equal to CI: pinned tsc type-checks + validator
-│   └── validate.mjs                    # Project validator: structure, references, MCP config, smoke tests, hooks
+│   ├── validate.mjs                  # Project validator entry point (checks live in validate/lib/)
+│   └── validate/lib/                 # Validator modules: util, plugins, skills, agents, evals, hooks, repo-scripts
 ├── tests/
 │   ├── a11y/templates/                 # Playwright + @axe-core/playwright WCAG 2.2 AA templates
 │   ├── api/templates/                  # Playwright APIRequestContext + Zod v4 contract templates

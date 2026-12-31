@@ -160,6 +160,12 @@ redirection.
 
 - Main-tree snapshot: 13 plugins, 103 aliases, zero resolver issues; both
   `test-automation:code-review` and `test-automation:code-review-advanced` present.
+  Re-verified 2026-12-31 on current main (16 plugins after the guard plugins landed):
+  `evals/plugin_snapshot.py --workdir . --expect-present test-automation:code-review
+  --expect-present test-automation:code-review-advanced` exits 0 — 16 plugins,
+  103 skills, `snapshot_valid: true`, zero resolver issues, both aliases present.
+  The case file still parses as 14 cases and `evals/fixtures/small-diff-quick-review.diff`
+  applies cleanly onto its pre-image (`git apply --check` verified 2026-12-31).
 - User roots are excluded by default: with a synthetic `leak-plugin` planted in a
   fake `VIBE_HOME`, the pre-fix utility leaked `leak-plugin:leak-skill` into
   `aliases` (plugin_count 13 → 14, skill_count 103 → 104) and failed an
