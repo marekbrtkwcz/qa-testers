@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "authoring",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Creating skills, custom agents, commands and prompt files, instructions and rules, hooks, plugins and orchestration packs for GitHub Copilot, Claude Code and OpenAI Codex, plus auditing a whole collection. Each covers this project's Vibe-only plugin format (hand-maintained files under .vibe/plugins/) and your own project's native files.",
   "author": {
     "name": "jaktestowac.pl",

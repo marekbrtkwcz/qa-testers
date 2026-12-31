@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-31
+
+Plugin versions in this release: `test-automation` 0.2.1, `authoring` 0.1.1 and `always-on-skills` 0.1.2 — all patch bumps (fixes and doc corrections since 0.2.0). The other ten plugins are unchanged: `non-functional-testing` 0.2.0; `qa-core`, `quality-gates`, `print-tool-info`, `plan-explore-review-commit` 0.1.1; `ai-quality`, `api-testing`, `orchestration-basics`, `ui-api-automation`, `ui-api-automation-minimal` 0.1.0. The minor project bump reflects new repo tooling (the validator knowledge-constraints check and the evals suite), not new plugin functionality.
+
 ### Added
 
 - `scripts/validate.mjs` gained `checkKnowledgeHostConstraints()`: it mirrors the Vibe host's knowledge-loading rules (verified in the 3.2.10 host source) — the frontmatter `name` must match the folder name and the host pattern, `description` must be 5-300 chars, `display_name` at most 100, `icon` at most 16, at most 100 knowledge folders per plugin, each `KNOWLEDGE.md` at most 256 KiB, and every knowledge folder needs its entrypoint file. Previously an invalid knowledge file passed validation and only failed at plugin load time. Every sub-check was seen failing first against tampered inputs (wrong name, 301-char description, over-long display_name/icon, oversized file, 103 folders, missing entrypoint).
