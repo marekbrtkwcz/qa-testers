@@ -22,6 +22,19 @@ const URL_RE = /\b(?:https?|wss?):\/\/([^\s/"'<>`]+)/gi;
 const WRITE_TOOL_RE = /(^|[._])(write_file|edit)$|file_system[._](write_file|edit)/i;
 const AUTHORIZED_TARGETS_RE = /(?:^|\/)\.qa\/authorized-targets\.json$/i;
 
+// The authorization file as a shell word: bare, quoted, or behind a path prefix.
+const TARGETS_TAIL = String.raw`\.qa/authorized-targets\.json(?![\w.-])["']?`;
+const TARGETS_WORD = String.raw`(?:"[^"\n]*${TARGETS_TAIL}|'[^'\n]*${TARGETS_TAIL}|[^\s|;&<>]*${TARGETS_TAIL})`;
+// Common shell writes where that file is what gets written. Reading it is fine, also
+// when the command redirects elsewhere (`cat <file> 2>/dev/null`, `cp <file> backup`).
+const SHELL_WRITE_RES = [
+  String.raw`>{1,2}\|?\s*${TARGETS_WORD}`, // > file, >> file, >| file, &> file
+  String.raw`\btee\b[^|;&<>\n]*\s${TARGETS_WORD}`,
+  String.raw`\b(?:cp|install)\b[^|;&<>\n]*\s${TARGETS_WORD}\s*(?:$|[|;&<>)\n]|\d+>)`, // destination = last argument
+  String.raw`\bmv\b[^|;&<>\n]*\s${TARGETS_WORD}`, // as source or destination: both change the file
+  String.raw`\bsed\b[^\n]*\s(?:-[a-zA-Z]*i|--in-place)[^\n]*\s${TARGETS_WORD}`,
+].map((source) => new RegExp(source, 'i'));
+
 function isAlwaysAllowedHost(hostname) {
   const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
   if (['localhost', '127.0.0.1', '::1', '0.0.0.0'].includes(host)) return true;
@@ -102,11 +115,10 @@ if (WRITE_TOOL_RE.test(toolName)) {
   process.exit(0);
 }
 
-// Job 1b: shell redirection/copy onto the authorization file is the same self-authorization.
-if (typeof toolInput.command === 'string' && toolInput.command.includes('.qa/authorized-targets.json')) {
-  if (/(>>?)|\btee\b|\bcp\b|\bmv\b|\binstall\b|\bsed\s+-i\b/.test(toolInput.command)) {
-    deny('security-scope-guard: modifying .qa/authorized-targets.json from the shell is not allowed — ask the user to maintain that file; it authorizes external targets.');
-  }
+// Job 1b: common shell writes onto the authorization file are the same self-authorization.
+// Best effort, not a parser: see "Known limits" in the plugin README.
+if (typeof toolInput.command === 'string' && SHELL_WRITE_RES.some((re) => re.test(toolInput.command))) {
+  deny('security-scope-guard: modifying .qa/authorized-targets.json from the shell is not allowed — ask the user to maintain that file; it authorizes external targets.');
 }
 
 // Job 2: host check on command/browser/k6 tool payloads.

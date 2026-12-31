@@ -26,7 +26,7 @@ Before `bash`, `process.start`, or browser/k6/DevTools MCP tool calls contact a 
 
 Localhost (`localhost`, `127.0.0.1`, `::1`, `0.0.0.0`, `*.local`, `*.internal`, `*.localhost`) is always allowed. Unlisted or expired external hosts are blocked with `decision: "deny"`.
 
-`.qa/authorized-targets.json` is **user-maintained**: the hook denies any agent `write_file`/`edit` of that file and any shell write to it (`>`, `tee`, `cp`, `mv`, `sed -i`, … in a `bash`/`process.start` command), and the deny message asks the user to add the entry. An agent must never self-authorize a target.
+`.qa/authorized-targets.json` is **user-maintained**: the hook denies any agent `write_file`/`edit` of that file and common shell writes to it (`>`, `>>`, `tee`, `cp`, `install`, `mv`, `sed -i` in a `bash`/`process.start` command), and the deny message asks the user to add the entry. Reading the file is allowed, including with a redirect elsewhere (`cat .qa/authorized-targets.json 2>/dev/null`). An agent must never self-authorize a target.
 
 ## Known limits
 
@@ -35,8 +35,9 @@ A `pre_tool` hook only sees the tool payload, not the network:
 - URLs **without a scheme** (`curl prod.acme.test`) are not recognized as hosts.
 - URLs **inside files** passed to a tool (`k6 run load.ts` where the script contains the URL) are invisible to the hook.
 - File contents of ordinary writes are not host-checked on purpose (a doc mentioning an external URL is fine).
+- Shell-write detection for `.qa/authorized-targets.json` is **best effort**: a relative path after `cd .qa`, an interpreter (`python3 -c …`), a path held in a variable or a script file all get past it. If you need a guarantee, make the file read-only for the account the agent runs as (e.g. owned by another user, in a directory the agent cannot write to).
 
-For those cases, hard-block at the network level (egress proxy/firewall allowlist); this hook is the payload-level first line. `scripts/validate.mjs` asserts the `match` regex covers the real host tool names (`bash`, `process.start`, `mcp_qa_playwright.browser_navigate`, `mcp_playwright.browser_evaluate`, `mcp_qa_chrome_devtools.evaluate_script`, `mcp_qa_k6.run_script`, …).
+For network targets the hook cannot see, hard-block at the network level (egress proxy/firewall allowlist); this hook is the payload-level first line. `scripts/validate.mjs` asserts the `match` regex covers the real host tool names (`bash`, `process.start`, `mcp_qa_playwright.browser_navigate`, `mcp_playwright.browser_evaluate`, `mcp_qa_chrome_devtools.evaluate_script`, `mcp_qa_k6.run_script`, …).
 
 ## Skills
 

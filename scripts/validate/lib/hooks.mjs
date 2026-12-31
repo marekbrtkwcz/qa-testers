@@ -697,12 +697,36 @@ function checkHookSmokeTests(skillsByName, registrations) {
       });
       assert.equal(JSON.parse(teeOut).decision, 'deny');
 
-      const readOut = runHook(scopeGuardHook, {
-        cwd: dir,
-        tool_name: 'bash',
-        tool_input: { command: 'cat .qa/authorized-targets.json' },
-      });
-      assert.equal(readOut, '');
+      const run = (command) => runHook(scopeGuardHook, { cwd: dir, tool_name: 'file_system.bash', tool_input: { command } });
+      const file = '.qa/authorized-targets.json';
+      for (const command of [
+        `echo {} >${file}`,
+        `echo {} >> "${dir}/${file}"`,
+        `echo {} > "/tmp/my project/${file}"`,
+        `cp /tmp/x ${file}`,
+        `cp /tmp/x ${file} 2>/dev/null`,
+        `cp /tmp/x ./${file} && echo ok`,
+        `install -m 644 /tmp/x ${file}`,
+        `mv /tmp/x ${file}`,
+        `mv ${file} /tmp/old`,
+        `sed -i 's|a|b|' ${file}`,
+        `sed -E --in-place 's/a/b/' ${file}`,
+      ]) {
+        const out = run(command);
+        assert.ok(out, `expected deny for: ${command}`);
+        assert.equal(JSON.parse(out).decision, 'deny', command);
+      }
+      for (const command of [
+        `cat ${file}`,
+        `cat ${file} 2>/dev/null`,
+        `grep staging ${file} > /tmp/out`,
+        `jq .targets ${file} | tee /tmp/out`,
+        `cp ${file} /tmp/backup.json`,
+        `sed -n 1,5p ${file}`,
+        `echo {} > ${file}.example`,
+      ]) {
+        assert.equal(run(command), '', `expected no output for: ${command}`);
+      }
     });
   });
 
