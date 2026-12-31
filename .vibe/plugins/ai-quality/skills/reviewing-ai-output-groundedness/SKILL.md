@@ -136,6 +136,7 @@ Then feed what is mechanisable back into the eval suite: every fabricated or con
 - `reporting-bugs` - filing individual groundedness failures with evidence
 - `assessing-release-readiness` - the attestation is release evidence, with its limitations attached
 - `handling-sensitive-test-data` - real outputs and sources often contain personal data
+- `evaluating-retrieval-quality` - when the question is whether the right chunks were retrieved at all, before any human reads the answers
 
 ## Definition of Done
 

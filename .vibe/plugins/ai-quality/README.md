@@ -9,6 +9,7 @@ This directory is a native project plugin discovered from `.vibe/plugins/` when 
 - `ai-quality:testing-llm-features`
 - `ai-quality:testing-llm-guardrails`
 - `ai-quality:reviewing-ai-output-groundedness`
+- `ai-quality:evaluating-retrieval-quality`
 - `ai-quality:testing-agent-skills`
 - `ai-quality:unslop-answers`
 - `ai-quality:design-llm-eval-suite`

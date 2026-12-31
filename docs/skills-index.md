@@ -1,6 +1,6 @@
 # Skills Index
 
-All 102 skills shipped in this project, one row per `SKILL.md` under `.vibe/plugins/`,
+All 103 skills shipped in this project, one row per `SKILL.md` under `.vibe/plugins/`,
 generated from the skill frontmatter and sorted by plugin, then skill name.
 
 ## Command vs. skill convention
@@ -17,11 +17,12 @@ The **Type** column comes from `disable-model-invocation` in the frontmatter:
 
 The **Description** column is the first sentence of the frontmatter `description`.
 
-Counts: 42 commands, 60 skills, 11 plugins with skills.
+Counts: 42 commands, 61 skills, 11 plugins with skills.
 
 | Plugin | Skill | Type | Description |
 | --- | --- | --- | --- |
 | ai-quality | design-llm-eval-suite | command | Designs and implements an offline eval suite for an LLM feature: golden, edge, and negative cases per prompt template, the cheapest scoring strategy that can actually fail, pinned determinism, a regression gate against a committed baseline, and the CI job that runs it. |
+| ai-quality | evaluating-retrieval-quality | skill | Evaluates the retrieval layer of a RAG system as a system in its own right: recall@k and precision@k of retrieved chunks, ranking quality (MRR, nDCG), gold query-to-chunk datasets, and regression gates when chunking, embedding model, topK, reranker, or filters change. |
 | ai-quality | reviewing-ai-output-groundedness | skill | Human review protocol for whether AI output is grounded in its sources: claim-by-claim attribution, hallucination classes, citation verification, sampling that is defensible, and a recorded attestation because groundedness cannot be fully automated. |
 | ai-quality | test-llm-guardrails | command | Maps the trust boundaries of an LLM feature, tests the runtime guardrails around model output (schema, PII, moderation, rendering, tool authorization, resource caps, fail-closed behaviour), and runs an adversarial corpus through every content channel, including retrieval and tool results. |
 | ai-quality | testing-agent-skills | skill | Tests the customization assets themselves - skills, prompts, custom agents, instructions - the way a product is tested: activation cases that check an asset activates when it should and stays quiet when it should not, output-contract cases, safety cases, collision cases between assets competing for the same trigger, a weighted rubric scored blind, and a gate comparing the edited version against the previous one before it ships. |

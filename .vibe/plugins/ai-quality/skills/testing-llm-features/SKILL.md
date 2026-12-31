@@ -22,6 +22,7 @@ An eval suite is the unit-test layer for this: a fixed set of cases, run on ever
 - an agent or chain has grown beyond what manual spot-checks can cover
 - RAG answers are drifting and it is unclear whether retrieval or generation is at fault
 - a CI gate is needed for AI behaviour, not just AI code
+- the retriever itself (live index recall and ranking) needs measuring — use `evaluating-retrieval-quality`; this skill freezes retrieval for generation evals
 
 ## Operating Principles
 
@@ -171,6 +172,7 @@ Store the baseline as a committed artifact so the comparison is reviewable in th
 - `analyzing-quality-metrics` - defining and trending eval pass rate, variance, and cost as real metrics
 - `unslop-tests` - the same discipline applied to test code: an eval that cannot fail is worse than no eval
 - `scoping-change-relevance` - which changes should trigger the suite (`modified-prompt`, model config, tool grants, retrieval)
+- `evaluating-retrieval-quality` - the live-index half of RAG quality: recall and ranking of the retriever itself, which this skill deliberately freezes out of generation evals
 
 ## Definition of Done
 
