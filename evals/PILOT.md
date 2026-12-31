@@ -168,10 +168,14 @@ redirection.
   `--include-user-roots` reproduces the old behavior as an explicit opt-in.
 - Repeated identical `--expect-present` flags produce one expectation entry and
   one stderr line per unique alias (previously duplicated).
-- Simulated private-API drift (renamed `_native` / `_harness_manager` modules in
-  scratch copies) exits 1 with a readable incompatibility message and no
-  traceback; without `--include-user-roots` a broken `_harness_manager` does not
-  affect the run at all.
+- Simulated private-API drift (imports of `_native` / `_harness_manager`
+  blocked) exits 1 with a readable incompatibility message and no traceback.
+  Re-verified against mistral-vibe 3.2.10: a broken `_harness_manager` also
+  breaks the default run without `--include-user-roots`, because
+  `vibe/core/plugins/_native.py` itself imports `HarnessFilesManager` from
+  `vibe.core.config.harness_files`, whose lazy `__getattr__` loads
+  `_harness_manager` without catching ImportError; the guard turns that into
+  the same readable exit 1.
 - Positive present/absent expectations pass; a deliberately wrong absent
   expectation exits 1.
 - Unqualified aliases and contradictory present/absent pairs are rejected.
