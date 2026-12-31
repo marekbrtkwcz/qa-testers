@@ -8,6 +8,7 @@ This directory is a native project plugin discovered from `.vibe/plugins/` when 
 
 - `api-testing:api-playwright-test-developer`
 - `api-testing:testing-api-contracts`
+- `api-testing:testing-non-rest-apis`
 - `api-testing:api-test-plan-and-tests`
 
 ## Subagents

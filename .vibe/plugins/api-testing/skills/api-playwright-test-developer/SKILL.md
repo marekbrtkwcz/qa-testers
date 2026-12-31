@@ -17,6 +17,7 @@ This skill defines the standard approach for writing and maintaining Playwright-
 - API calls that seed or clean up data for UI tests
 - End-to-end test flows mixing UI and API interactions (hybrid tests)
 - CI pipeline smoke tests and API health checks
+- GraphQL, gRPC, WebSocket, or webhook-driven APIs — use `testing-non-rest-apis`; this skill's patterns are REST-shaped
 
 ## Core Principles
 
@@ -181,6 +182,7 @@ The test asserts on data it created, so it would fail if the endpoint returned t
 - `mocking-network-and-time` - when a UI test should stub an API instead of calling it
 - `verifying-acceptance-criteria` - when API behavior must be checked against stated acceptance criteria
 - `code-review-advanced` - when an existing API suite needs a structured review
+- `testing-non-rest-apis` - for GraphQL, gRPC, WebSocket, and webhook APIs whose clients and patterns are not REST-shaped
 
 ## Definition of Done
 

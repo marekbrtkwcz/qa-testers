@@ -1,6 +1,6 @@
 # Skills Index
 
-All 101 skills shipped in this project, one row per `SKILL.md` under `.vibe/plugins/`,
+All 102 skills shipped in this project, one row per `SKILL.md` under `.vibe/plugins/`,
 generated from the skill frontmatter and sorted by plugin, then skill name.
 
 ## Command vs. skill convention
@@ -17,7 +17,7 @@ The **Type** column comes from `disable-model-invocation` in the frontmatter:
 
 The **Description** column is the first sentence of the frontmatter `description`.
 
-Counts: 42 commands, 59 skills, 11 plugins with skills.
+Counts: 42 commands, 60 skills, 11 plugins with skills.
 
 | Plugin | Skill | Type | Description |
 | --- | --- | --- | --- |
@@ -31,6 +31,7 @@ Counts: 42 commands, 59 skills, 11 plugins with skills.
 | api-testing | api-playwright-test-developer | skill | Writes and reviews API automation tests with Playwright Test: the request fixture and APIRequestContext, fixture-based setup and teardown, assertions on status and body, data management, and hybrid API+UI flows. |
 | api-testing | api-test-plan-and-tests | command | Creates a risk-based API test plan from an OpenAPI spec, Postman collection, or written API docs, then generates and runs a small set of example tests in the project's existing API test stack. |
 | api-testing | testing-api-contracts | skill | Validates API responses against OpenAPI or JSON Schema, detects breaking changes between spec versions, and builds consumer-driven contract checks. |
+| api-testing | testing-non-rest-apis | skill | Tests APIs that are not REST-shaped — GraphQL, gRPC, WebSockets, and webhooks — with the clients and patterns each protocol actually requires (query languages, protobuf stubs, persistent connections, async event verification). |
 | authoring | audit-collection-health | command | Audits a collection of skills, agents, commands, and rules as one system: inventory, conformance to the house conventions, description trigger quality, overlap between near neighbours, broken cross-references, orphaned resources, stale references to paths or commands that do not exist in this repository, and which assets have no behavioural test. |
 | authoring | create-skill | command | Creates a new agent skill (a SKILL.md folder with supporting resources) for GitHub Copilot, Claude Code and OpenAI Codex, either as a contribution to this project's `.vibe/plugins/` or in the user's own project, and validates it. |
 | authoring | creating-custom-agents | skill | Creates custom agents (subagents): a focused role with its own instructions, the fewest tools the job needs, explicit boundaries, stop conditions and an output contract, written as a Copilot `.agent.md`, a Claude Code agent file, a Codex agent TOML, or this project's Vibe agent TOML. |

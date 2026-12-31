@@ -136,6 +136,7 @@ Use `./resources/contract-report-template.md`. A useful report contains:
 - `verifying-acceptance-criteria` - when the question is whether behaviour meets its stated contract rather than its shape
 - `assessing-release-readiness` - when a breaking change feeds a go/no-go decision
 - `documenting-test-suites` - when the spec gaps found here need writing up
+- `testing-non-rest-apis` - for functional testing of GraphQL/gRPC/WebSocket/webhook APIs; GraphQL SDL shape checks stay here
 
 ## Definition of Done
 
