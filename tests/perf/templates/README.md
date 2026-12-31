@@ -40,7 +40,7 @@ K6_WEB_DASHBOARD=true k6 run --env BASE_URL=https://staging.example.com tests/pe
 # Export summary for CI artifacts
 k6 run --summary-export=summary.json tests/perf/templates/ci-check.ts
 
-# Via the qa_k6 MCP server (Vibe: root conversation only — subagents do not inherit MCP): ask the performance-engineer agent there
+# Via the qa_k6 MCP server (Vibe: run in the root conversation — on 3.2.10 named-configuration subagents like performance-engineer do not inherit MCP, see docs/vibe-compat.md)
 ```
 
 ## Common env vars

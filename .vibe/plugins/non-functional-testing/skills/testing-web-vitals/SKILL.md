@@ -1,6 +1,6 @@
 ---
 name: testing-web-vitals
-description: 'Measures and interprets browser-side performance with Core Web Vitals (LCP, INP, CLS) using Chrome DevTools performance traces and Lighthouse, sets budgets tied to user-facing targets, and reports regressions with evidence. Use when a page feels slow, when a release may have regressed frontend speed, when LCP/INP/CLS or Lighthouse scores need measuring or interpreting, or when a frontend performance budget needs defining. Runs in the root conversation via the qa_chrome_devtools MCP server (subagents do not inherit MCP). For backend load, capacity, and latency testing use testing-performance-and-load; for trending metrics across releases use analyzing-quality-metrics or tracking-quality-trends; for CI job wiring use automating-ci-test-pipelines.'
+description: 'Measures and interprets browser-side performance with Core Web Vitals (LCP, INP, CLS) using Chrome DevTools performance traces and Lighthouse, sets budgets tied to user-facing targets, and reports regressions with evidence. Use when a page feels slow, when a release may have regressed frontend speed, when LCP/INP/CLS or Lighthouse scores need measuring or interpreting, or when a frontend performance budget needs defining. Runs in the root conversation via the qa_chrome_devtools MCP server (named-config subagents lack MCP — docs/vibe-compat.md). For backend load, capacity, and latency testing use testing-performance-and-load; for trending metrics across releases use analyzing-quality-metrics or tracking-quality-trends; for CI job wiring use automating-ci-test-pipelines.'
 argument-hint: 'URL or user flow, device class (mobile/desktop), lab vs field data available, and the target budget or SLO if one exists'
 user-invocable: true
 disable-model-invocation: false
@@ -36,7 +36,7 @@ Trigger phrases: "the page feels slow", "LCP / INP / CLS", "Lighthouse score dro
 - **A budget without a target is a guess.** Derive thresholds from a user need, a documented SLO, a competitor, or a baseline you intend to hold — same principle as the backend skill.
 - **One variable per comparison.** Two runs that differ in device, network, cache state, and code tell you nothing about any of them.
 - **Attribute before naming a cause.** Correlate the metric with trace evidence (LCP breakdown, INP phases, CLS shift sources) before naming a bottleneck.
-- **MCP work happens in the root conversation.** Subagent sessions do not inherit MCP servers (see `docs/vibe-compat.md`); run `qa_chrome_devtools` steps here, not in a delegated subagent.
+- **MCP work happens in the root conversation.** On Vibe 3.2.10, subagents spawned from a named configuration do not inherit MCP servers (see `docs/vibe-compat.md`); run `qa_chrome_devtools` steps here, not in a delegated subagent.
 
 ## Workflow
 
@@ -50,7 +50,7 @@ Decide and record: device class (mobile vs desktop — mobile is the default ass
 
 ### Phase 2: Measure with `qa_chrome_devtools`
 
-In the **root conversation** (subagents do not inherit MCP). The tool map, with real signatures, is in `./resources/measure-with-devtools.md`. The shape:
+In the **root conversation** (on Vibe 3.2.10, named-configuration subagents do not inherit MCP). The tool map, with real signatures, is in `./resources/measure-with-devtools.md`. The shape:
 
 1. `navigate_page` to the URL **before** starting a trace (required when `reload`/`autoStop` are set).
 2. `performance_start_trace` with `reload: true` and `ignoreCache: true` for a cold-load measurement (or `ignoreCache: false` for warm); optionally `filePath` to save the raw trace as an artifact.

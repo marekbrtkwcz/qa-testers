@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pluginRoot = path.join(root, '.vibe', 'plugins');
 const errors = [];
-const counts = { plugins: 0, skills: 0, agents: 0, rules: 0, knowledgeSyncs: 0, knowledgeFiles: 0, mcpDocRefs: 0, versionDocRefs: 0, resourceRefs: 0, hooks: 0, hookSmokeTests: 0, triggerAdvisories: 0, guides: 0, guideRefs: 0 };
+const counts = { plugins: 0, skills: 0, agents: 0, rules: 0, knowledgeSyncs: 0, knowledgeFiles: 0, mcpDocRefs: 0, versionDocRefs: 0, resourceRefs: 0, hooks: 0, hookSmokeTests: 0, triggerAdvisories: 0, evalCases: 0, evalPyFiles: 0, guides: 0, guideRefs: 0 };
 const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
 // Minimum k6 version required for `k6 x mcp` (qa_k6 in .vibe/config.toml)
 const K6_MIN_VERSION = [0, 50, 0];
@@ -803,6 +803,63 @@ function checkK6McpSmokeTest(mcpServers) {
   console.log('k6 x mcp smoke test: OK (initialize handshake succeeded)');
 }
 
+function checkEvals(skillsByName) {
+  // Eval assets live outside .vibe/plugins, so the plugin checks above never see them.
+  // Case files: one JSON object per line (evals/README.md convention), unique non-empty id,
+  // and every skill reference must resolve — otherwise the case silently tests nothing.
+  const evalsDir = path.join(root, 'evals');
+  if (!fs.existsSync(evalsDir)) return;
+  const seenIds = new Map();
+  for (const file of walk(evalsDir, (f) => f.endsWith('.cases.jsonl'))) {
+    read(file).split(/\r?\n/).forEach((line, index) => {
+      if (!line.trim()) return;
+      const where = `${path.relative(root, file)}:${index + 1}`;
+      let testCase;
+      try {
+        testCase = JSON.parse(line);
+      } catch (error) {
+        fail(`${where}: invalid JSON: ${error.message}`);
+        return;
+      }
+      counts.evalCases += 1;
+      const id = testCase && typeof testCase.id === 'string' ? testCase.id.trim() : '';
+      if (!id) fail(`${where}: missing or empty "id"`);
+      else if (seenIds.has(id)) fail(`${where}: duplicate case id "${id}" (first defined at ${seenIds.get(id)})`);
+      else seenIds.set(id, where);
+      const references = [];
+      for (const field of ['asset', 'expect_active']) {
+        const value = testCase[field];
+        if (typeof value === 'string') references.push([field, value]);
+        else if (Array.isArray(value)) value.forEach((v) => references.push([field, v]));
+      }
+      for (const value of testCase.expect_inactive || []) references.push(['expect_inactive', value]);
+      for (const [field, name] of references) {
+        if (typeof name === 'string' && name.trim() && !skillsByName.has(name.trim())) {
+          fail(`${where}: ${field} references unknown skill "${name}"`);
+        }
+      }
+    });
+  }
+  // Python eval tools: parse-only syntax check (ast.parse writes no bytecode), skipped when
+  // python3 is not on PATH — the same optional-tool pattern as the k6 checks above; CI runners have python3.
+  const pythonFiles = walk(evalsDir, (f) => f.endsWith('.py') && !f.includes(`${path.sep}__pycache__${path.sep}`));
+  if (!pythonFiles.length) return;
+  const probe = spawnSync('python3', ['--version'], { encoding: 'utf8', timeout: 10000 });
+  if (probe.error && probe.error.code === 'ENOENT') {
+    console.log('python3 is not installed (not found on PATH); skipping evals Python syntax check');
+    return;
+  }
+  for (const file of pythonFiles) {
+    const result = spawnSync('python3', ['-c', 'import ast, sys; ast.parse(open(sys.argv[1], encoding="utf-8").read())', file], { encoding: 'utf8', timeout: 30000 });
+    counts.evalPyFiles += 1;
+    if (result.error) fail(`${path.relative(root, file)}: failed to run python3: ${result.error.message}`);
+    else if (result.status !== 0) {
+      const lastLine = (result.stderr || '').trim().split('\n').filter(Boolean).pop() || 'unknown error';
+      fail(`${path.relative(root, file)}: Python syntax error: ${lastLine}`);
+    }
+  }
+}
+
 function checkGeneratedArtifacts() {
   const markers = walk(pluginRoot, (file) => file.endsWith('.vibe-generated'));
   if (markers.length) fail(`found ${markers.length} stale .vibe-generated markers`);
@@ -1166,6 +1223,7 @@ try {
   checkKnowledgeHostConstraints();
   checkSkillsIndex(skillsByName);
   checkSkillTriggerCollisions(skillsByName);
+  checkEvals(skillsByName);
   const hookRegistrations = checkHooks();
   checkHookSmokeTests(skillsByName, hookRegistrations);
 } catch (error) {
@@ -1177,4 +1235,4 @@ if (errors.length) {
   for (const error of errors) console.error(`- ${error}`);
   process.exit(1);
 }
-console.log(`Validation passed: ${counts.plugins} plugins, ${counts.skills} skills, ${counts.agents} agents, ${counts.rules} rules, ${counts.knowledgeSyncs} knowledge syncs, ${counts.knowledgeFiles} knowledge files, ${counts.mcpDocRefs} MCP doc refs, ${counts.versionDocRefs} version doc refs, ${counts.resourceRefs} resource refs, ${counts.hooks} hooks, ${counts.hookSmokeTests} hook smoke tests, ${counts.triggerAdvisories} trigger advisories, ${counts.guides} guides, ${counts.guideRefs} guide refs.`);
+console.log(`Validation passed: ${counts.plugins} plugins, ${counts.skills} skills, ${counts.agents} agents, ${counts.rules} rules, ${counts.knowledgeSyncs} knowledge syncs, ${counts.knowledgeFiles} knowledge files, ${counts.mcpDocRefs} MCP doc refs, ${counts.versionDocRefs} version doc refs, ${counts.resourceRefs} resource refs, ${counts.hooks} hooks, ${counts.hookSmokeTests} hook smoke tests, ${counts.triggerAdvisories} trigger advisories, ${counts.guides} guides, ${counts.guideRefs} guide refs, ${counts.evalCases} eval cases, ${counts.evalPyFiles} eval Python files.`);

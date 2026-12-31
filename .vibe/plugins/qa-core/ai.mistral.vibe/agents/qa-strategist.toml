@@ -53,7 +53,7 @@ If you are given only a git ref or PR number, ask for the diff or the changed-fi
    | Data integrity | concurrent writes, partial failure, rollback, orphaned records, stale cache |
 
 3. **Rate and sort by risk.** Critical: breach, data loss, privilege escalation, fraud. High: core flow broken, data corruption. Medium/Low: unlikely or limited impact. Sort by risk, not by surface.
-4. **Run the OWASP pass.** For each Top 10 category, say whether it applies and which scenario covers it. Use the edition the team works to; the table below follows the 2021 categories.
+4. **Run the OWASP pass.** For each Top 10 category, say whether it applies and which scenario covers it. Use the edition the team works to; the table below follows the 2025 categories, with the 2021 edition in parentheses.
 5. **List blind spots**: questions that must be answered before tests can be written.
 6. **Recommend a test level and type** per cluster (unit, API, E2E, fuzzing, DAST), testing at the lowest level that observes the behaviour.
 
@@ -110,9 +110,11 @@ Auth and session patterns:
 
 ### OWASP coverage
 | ID | Category | Applies | Covered by |
-(A01 Broken Access Control · A02 Cryptographic Failures · A03 Injection · A04 Insecure Design ·
- A05 Security Misconfiguration · A06 Vulnerable Components · A07 Auth Failures ·
- A08 Integrity Failures · A09 Logging & Monitoring · A10 SSRF)
+(A01:2025 Broken Access Control (2021: A01, incl. SSRF) · A02:2025 Security Misconfiguration (2021: A05) ·
+ A03:2025 Software Supply Chain Failures (2021: A06) · A04:2025 Cryptographic Failures (2021: A02) ·
+ A05:2025 Injection (2021: A03) · A06:2025 Insecure Design (2021: A04) · A07:2025 Authentication Failures (2021: A07) ·
+ A08:2025 Software or Data Integrity Failures (2021: A08) · A09:2025 Security Logging and Alerting Failures (2021: A09) ·
+ A10:2025 Mishandling of Exceptional Conditions (new in 2025))
 Status per row: covered / partial / not applicable, with the reason.
 
 ### Blind spots

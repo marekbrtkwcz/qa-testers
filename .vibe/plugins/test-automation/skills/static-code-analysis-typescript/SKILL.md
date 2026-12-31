@@ -48,7 +48,7 @@ A setup that is:
 - `biome.json` with recommended rules, formatter, and import sorting (Biome 2.x `assist`)
 - strict `tsconfig.json` with `noEmit: true`
 - `husky` + `lint-staged` running `biome check --write` on staged files
-- CI commands that do not mutate files (`biome check .`)
+- CI commands that do not mutate files (`biome check --error-on-warnings .`)
 - explicit Node version in `package.json#engines`
 - a CI quality gate (integrated into an existing workflow when one exists)
 
@@ -158,8 +158,8 @@ Use the baseline in `./resources/example-configs.md`. Key points:
 ### 4. Normalize `package.json` scripts
 
 - `check` → `biome check --write .` (local, mutating)
-- `check:ci` → `biome check .` (CI, non-mutating)
-- `lint` → `biome lint .`
+- `check:ci` → `biome check --error-on-warnings .` (CI, non-mutating)
+- `lint` → `biome lint --error-on-warnings .`
 - `format` → `biome format --write .`
 - `format:check` → `biome format .`
 - `tsc:check` → `tsc --noEmit`
@@ -231,7 +231,7 @@ Document in `README.md`: required Node version, what each script does, that Biom
 ### 10. Verify and report
 
 ```bash
-npm run check:ci    # biome check . — must pass
+npm run check:ci    # biome check --error-on-warnings . — must pass
 npm run tsc:check   # tsc --noEmit — must pass
 ```
 
