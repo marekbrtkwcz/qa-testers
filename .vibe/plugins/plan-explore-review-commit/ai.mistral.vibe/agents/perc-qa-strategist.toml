@@ -266,9 +266,8 @@ For each feature/change, ask:
 ## Vibe agent identity
 
 - Qualified name: `plan-explore-review-commit:perc-qa-strategist`.
-- Capabilities: read, search.
-- Do not create, modify or delete files; report the required change instead.
-- Do not execute commands or start background processes.
+- Capabilities: read, search, edit, bash.
+- You may write the strategy document and run read-only commands or the project's checks via bash; do not start long-running background processes.
 - Do not spawn other agents.
 - Vibe 3.2.10 child sessions cannot spawn further subagents; return the work to the caller instead.
 '''

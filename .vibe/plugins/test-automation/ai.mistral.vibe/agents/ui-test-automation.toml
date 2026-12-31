@@ -36,7 +36,7 @@ Look for tests and page objects that already cover the feature. Extend them rath
 
 ### 3. Explore the UI
 
-Walk the flow with a Playwright CLI probe spec (`npx playwright test`). Record in the plan: page structure, async behaviour (spinners, lazy loading, requests that gate the UI), stable locators from the dumped accessibility snapshot, and assumptions confirmed or rejected. Re-dump the snapshot after each navigation.
+Walk the flow with a Playwright CLI probe spec (`npx playwright test`). Record in the plan: page structure, async behaviour (spinners, lazy loading, requests that gate the UI), stable locators from the dumped `page.ariaSnapshot()`, and assumptions confirmed or rejected. Re-dump the snapshot after each navigation.
 
 ### 4. Design the tests
 

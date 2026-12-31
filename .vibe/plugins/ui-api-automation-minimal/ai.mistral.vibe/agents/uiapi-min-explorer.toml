@@ -26,10 +26,10 @@ Return a **Handoff Packet** with these fields, in this order: Objective · Input
 ## Vibe agent identity
 
 - Qualified name: `ui-api-automation-minimal:uiapi-min-explorer`.
-- Capabilities: read, search, edit, web.
-- Do not execute commands or start background processes.
+- Capabilities: read, search, edit, web, bash (CLI probes only).
+- Run commands via bash only for the Playwright CLI probes above and other read-only inspection; do not start long-running background processes.
 - Do not spawn other agents.
 - Vibe 3.2.10 child sessions cannot spawn further subagents; return the work to the caller instead.
 - MCP note: named subagents do not inherit MCP servers on Vibe 3.2.10, so no qa_playwright tools are enabled here. Drive the browser through the Playwright CLI in bash (probe specs run with `npx playwright test`, plus `npx playwright codegen`/`screenshot`); MCP-based exploration belongs to the root conversation — never claim it was performed here.
 '''
-enabled_tools = ["skill*", "ask_user_question", "read_file", "file_system.read_file", "grep", "search", "file_system.grep", "file_system.search", "write_file", "file_system.write_file", "edit", "file_system.edit", "web_search", "web_fetch"]
+enabled_tools = ["skill*", "ask_user_question", "read_file", "file_system.read_file", "grep", "search", "file_system.grep", "file_system.search", "write_file", "file_system.write_file", "edit", "file_system.edit", "web_search", "web_fetch", "bash", "file_system.bash"]

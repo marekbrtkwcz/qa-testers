@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **CI red since e59218d**: `tests/a11y` and `tests/api` used `process.env` without node types, so the "Type-check a11y templates" step failed with TS2591 and every later step (including `validate.mjs --smoke-all-mcp`) never ran. Both tsconfigs now set `"types": ["node"]`; all three template dirs type-check green with pinned deps.
+- **CI/toolchain drift**: `.github/workflows/validate.yml` now runs one `scripts/ci-local.sh` — the single local command equal to CI — with exact npm pins (typescript 7.1.2, @types/node 26.6.12, @types/k6 2.4.1, @playwright/test 1.66.1, @axe-core/playwright 4.14.1, zod 4.6.7), plus a pinned gitleaks v8.30.1 `detect` step with `fetch-depth: 0` (full history). `Validate / validate` is a required check on `main` (branch protection, strict).
+- **Guard hooks**: `secret-guard` scans only new content (edit `new_string`, write `content`, command + staged diff; `git commit -a` also scans `git diff HEAD`; `git add … && git commit` in one call scans the unstaged diff) — removing a secret is no longer denied. `SECRET_GUARD_MODE=warn` emits `system_message` (pre_tool ignores `additional_context`). `security-scope-guard` match now uses host-anchored `mcp_.*`/`browser_.*` (the host fullmatches the whole tool name against candidate variants), blocks agent writes to `.qa/authorized-targets.json` (write tools and shell redirects alike) with an "ask the user" message, and documents its limits (scheme-less hosts, URLs inside files) with the network-level block as the answer. `scripts/validate/lib/hooks.mjs` mirrors the host matcher (`^(?:…)$`, case-insensitive, candidate names incl. leaf/underscore/builtins) and asserts match coverage for 27 real tool names; 65 hook smoke tests use real host names.
+- **Dead tool grants in subagents**: removed `agents.*` grants (5 orchestrator/planner agents deleted — on Vibe 3.2.10 children cannot spawn children; pack skills in the root conversation fill the role; 47 → 42 subagents) and `qa_*`/`mcp_qa_*` MCP grants from 12 agents (named subagents do not inherit MCP on 3.2.10); affected instructions now use the CLI (`k6 run`, `npx playwright test`/`codegen`/`screenshot` via bash) and `page.ariaSnapshot()` (the `page.accessibility` API does not exist in @playwright/test 1.66.1 types).
+- **One waiver format**: `// waiver: YYYY-MM-DD @owner BUG-123` above `test.fixme('BUG-123: …')` — unified across 19 instruction sites in 8 plugins and documented in `test-slop-guard`'s README; previously skills said `test.fixme('BUG: …')` while the guard flagged every unwaived fixme.
+- **Validator**: split `scripts/validate.mjs` (1680 lines) into `scripts/validate/lib/{util,plugins,skills,agents,evals,hooks,repo-scripts}.mjs`; added the host-enforced 1024-char skill `description` limit (`_native.py` max_length=1024; longest current 985). `docs/latest-versions.md` trimmed to QA tooling.
+- **Docs**: `host-hook-formats.md` now states `additional_context` works from `post_tool` and `session_start` but is ignored in `pre_tool` (use `system_message`); `.vibe/plugins/README.md` agent count 47 → 42 and the orchestrator-subagent note corrected; gitleaks wired into `.githooks/pre-commit` (`gitleaks protect --staged`, `core.hooksPath=.githooks`) with `.gitleaks.toml` allowlisting only the two synthetic smoke-test fixtures.
+
+### Changed
+
+- 12 plugins patch-bumped for the above: `api-testing` 0.2.2, `authoring` 0.1.3, `non-functional-testing` 0.3.2, `orchestration-basics` 0.1.2, `plan-explore-review-commit` 0.1.3, `qa-core` 0.1.3, `secret-guard` 0.1.1, `security-scope-guard` 0.1.1, `test-automation` 0.3.2, `test-slop-guard` 0.1.1, `ui-api-automation` 0.1.2, `ui-api-automation-minimal` 0.1.2. Unchanged: `ai-quality`, `always-on-skills`, `print-tool-info`, `quality-gates`.
+
 ### Added
 
 - **Repo tooling & validator hardening (`scripts/`)**:

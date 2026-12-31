@@ -102,6 +102,13 @@ if (WRITE_TOOL_RE.test(toolName)) {
   process.exit(0);
 }
 
+// Job 1b: shell redirection/copy onto the authorization file is the same self-authorization.
+if (typeof toolInput.command === 'string' && toolInput.command.includes('.qa/authorized-targets.json')) {
+  if (/(>>?)|\btee\b|\bcp\b|\bmv\b|\binstall\b|\bsed\s+-i\b/.test(toolInput.command)) {
+    deny('security-scope-guard: modifying .qa/authorized-targets.json from the shell is not allowed — ask the user to maintain that file; it authorizes external targets.');
+  }
+}
+
 // Job 2: host check on command/browser/k6 tool payloads.
 const texts = collectStrings(toolInput);
 const hosts = extractHosts(texts).filter((h) => !isAlwaysAllowedHost(h));

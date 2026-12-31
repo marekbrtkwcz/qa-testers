@@ -81,6 +81,10 @@ if (typeof toolInput.command === 'string') {
       const worktree = spawnSync('git', ['diff', 'HEAD', '--no-color'], { cwd, encoding: 'utf8', timeout: 3000 });
       if (worktree.status === 0 && worktree.stdout) textsToScan.push(addedLines(worktree.stdout));
     }
+    if (/\bgit\s+add\b/.test(command)) { // `git add … && git commit` in one call: nothing is staged yet at pre_tool
+      const unstaged = spawnSync('git', ['diff', '--no-color'], { cwd, encoding: 'utf8', timeout: 3000 });
+      if (unstaged.status === 0 && unstaged.stdout) textsToScan.push(addedLines(unstaged.stdout));
+    }
   }
 } else if (typeof toolInput.content === 'string') {
   // write_file: scan the new file content.

@@ -140,7 +140,7 @@ description = "What the hook does."
 
 **Output.** A JSON object on stdout, exit 0 (invalid JSON, a non-object, or a non-zero exit is a hook failure). The host reads three channels (`vibe/app_server/_hook_runner.py`; response model `vibe/app_server/_connection_protocol.py:316`):
 
-- `{"hook_specific_output": {"additional_context": "…"}}` — context added for the model, but **only from `post_tool`**: the host ignores `additional_context` in a `pre_tool` hook, so a pre-tool warning emitted this way never reaches anyone. In `pre_tool`, use `system_message` (user-visible notice) or `decision: "deny"` (block).
+- `{"hook_specific_output": {"additional_context": "…"}}` — context added for the model from `post_tool` (appended after the tool call) and from `session_start` (this collection's `always-on-skills` hook uses it there). **Ignored in `pre_tool`** — a pre-tool warning emitted this way never reaches anyone; in `pre_tool` use `system_message` (user-visible notice) or `decision: "deny"` (block).
 - `{"system_message": "…"}` (top level) — a notice shown to the user (`_HookNotice`), not model context; used by this collection's `print-tool-info` hook (`hooks/print-tool-info.cjs:43`) and by `secret-guard` in warn mode.
 - `{"decision": "deny", "reason": "…"}` — blocking (default `"allow"`): a `pre_tool` deny **skips the tool call** with an error notice, a `post_tool` deny **replaces the tool result** with the reason text. `session_start` hooks have no deny channel — they return only context and a user notice (`_host_hooks.py:_session_start_output`).
 

@@ -38,7 +38,7 @@ Hand off instead of doing it yourself:
 
 1. **Read the project first.** `playwright.config.ts`, existing page objects, fixtures, helpers, auth setup and one or two existing specs. Generated code follows what is there; it does not introduce a parallel structure.
 2. **Generate only the approved E2E and API scenarios.** Use user-facing locators (`getByRole`, `getByLabel`, `getByText`, then `getByTestId`), web-first assertions (`await expect(locator).toBeVisible()`), `test.step` for readable reports, fixtures for shared setup, the `request` fixture for API checks, and `page.route` to control third-party calls. Assertions check the outcome the scenario names, not just that a page loaded.
-3. **When a locator is unknown,** explore the running app with a Playwright CLI probe spec (`npx playwright test`) and take the locator from the dumped accessibility snapshot rather than guessing.
+3. **When a locator is unknown,** explore the running app with a Playwright CLI probe spec (`npx playwright test`) and take the locator from the dumped `page.ariaSnapshot()` rather than guessing.
 4. **Run the new tests.** For a failure, read the error and trace, decide whether it is a test bug or an app bug, and fix test bugs. Cap this at three attempts per test. A confirmed app bug gets the one waiver format — a `// waiver: YYYY-MM-DD @owner BUG-123` comment on the line above plus `test.fixme('BUG-123: <summary>')` — and a note in the report, never a weakened assertion.
 5. **Map scenarios to tests** in the report, so a reviewer can see which approved scenario each test covers.
 

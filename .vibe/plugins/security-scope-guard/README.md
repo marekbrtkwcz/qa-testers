@@ -26,7 +26,7 @@ Before `bash`, `process.start`, or browser/k6/DevTools MCP tool calls contact a 
 
 Localhost (`localhost`, `127.0.0.1`, `::1`, `0.0.0.0`, `*.local`, `*.internal`, `*.localhost`) is always allowed. Unlisted or expired external hosts are blocked with `decision: "deny"`.
 
-`.qa/authorized-targets.json` is **user-maintained**: the hook denies any agent `write_file`/`edit` of that file and the deny message asks the user to add the entry. An agent must never self-authorize a target.
+`.qa/authorized-targets.json` is **user-maintained**: the hook denies any agent `write_file`/`edit` of that file and any shell write to it (`>`, `tee`, `cp`, `mv`, `sed -i`, … in a `bash`/`process.start` command), and the deny message asks the user to add the entry. An agent must never self-authorize a target.
 
 ## Known limits
 

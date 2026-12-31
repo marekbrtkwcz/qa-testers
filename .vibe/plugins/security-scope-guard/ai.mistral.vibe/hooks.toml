@@ -1,7 +1,7 @@
 [[hooks]]
 name = "security-scope-guard"
 type = "pre_tool"
-match = 're:(bash|process[._]start|write_file|edit|file_system[.]write_file|file_system[.]edit|mcp_|qa_playwright|qa_chrome_devtools|qa_k6|browser_|navigate_page|new_page|evaluate_script|run_script)'
+match = 're:(bash|process[._]start|write_file|edit|file_system[._]write_file|file_system[._]edit|mcp_.*|browser_.*|navigate_page|new_page|evaluate_script|run_script)'
 command = 'node "${PLUGIN_ROOT}/hooks/security-scope-guard.cjs"'
 timeout = 5
 description = "Block network/browser/k6 calls to non-local hosts unless authorized in .qa/authorized-targets.json."

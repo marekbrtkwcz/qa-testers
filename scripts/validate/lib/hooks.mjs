@@ -55,23 +55,55 @@ function parseHookRegistration(file, pluginDirectory, name, block) {
       fail(`${file}: ${name}: match must use the re: prefix (got ${JSON.stringify(matchText)})`);
     } else {
       try {
-        match = new RegExp(reMatch[1]);
+        // Mirror the host matcher (vibe/app_server/_hook_matcher.py): re: patterns are
+        // compiled with re.IGNORECASE and applied as fullmatch — ^(?:…)$ case-insensitive.
+        // An unanchored pattern silently matches nothing the host sends (e.g. `mcp_` never
+        // fullmatches `mcp_qa_playwright.browser_navigate`).
+        match = new RegExp(`^(?:${reMatch[1]})$`, 'i');
       } catch (error) {
         fail(`${file}: ${name}: match regex does not compile: ${error.message}`);
       }
     }
   }
-  return { type, timeout, scriptPath, args, match };
+  return { type, timeout, scriptPath, args, match, matchText };
+}
+
+// Mirrors the host matcher (vibe/app_server/_hook_matcher.py, match_predicate/selects_tool):
+// the hook selects a tool when the anchored case-insensitive regex fullmatches ANY candidate
+// name — the qualified name, its leaf after the last dot, the dot→underscore form, and the
+// builtin model aliases (bash → file_system.bash, process_start → process.start, …).
+const HOST_BUILTIN_ALIASES = {
+  'file_system.read_file': 'read_file',
+  'file_system.write_file': 'write_file',
+  'file_system.edit': 'edit',
+  'file_system.bash': 'bash',
+  'process.start': 'process_start',
+  'process.output': 'process_output',
+  'process.write': 'process_write',
+  'process.list': 'process_list',
+  'process.stop': 'process_stop',
+};
+
+function hostCandidateNames(qualifiedName) {
+  const leaf = qualifiedName.split('.').pop();
+  const names = new Set([qualifiedName, leaf, qualifiedName.replace(/\./g, '_')]);
+  const alias = HOST_BUILTIN_ALIASES[qualifiedName];
+  if (alias) names.add(alias);
+  return [...names];
+}
+
+function hostSelectsTool(matchRe, qualifiedName) {
+  return hostCandidateNames(qualifiedName).some((candidate) => matchRe.test(candidate));
 }
 
 // Host tool names carry their connector group as a prefix (mcp_qa_playwright.browser_navigate,
 // process.start, file_system.write_file, …). A guard whose match regex misses one of these
-// silently never runs for it — that is exactly how process.start bypassed both guards and
-// browser_evaluate/evaluate_script bypassed the scope guard. Assert the coverage explicitly
-// with real host tool names instead of trusting the regex.
+// silently never runs for it — that is exactly how `mcp_`/`browser_` (unanchored fragments)
+// let every MCP browser/k6 call bypass the scope guard. Assert the coverage explicitly
+// against real host tool names, evaluated with the host's own matcher semantics.
 const HOOK_MATCH_COVERAGE = {
-  'secret-guard:secret-guard': ['write_file', 'edit', 'file_system.write_file', 'file_system.edit', 'bash', 'process.start'],
-  'security-scope-guard:security-scope-guard': ['write_file', 'edit', 'file_system.write_file', 'file_system.edit', 'bash', 'process.start', 'mcp_qa_playwright.browser_navigate', 'mcp_playwright.browser_evaluate', 'mcp_qa_chrome_devtools.evaluate_script', 'mcp_qa_chrome_devtools.navigate_page', 'mcp_qa_k6.run_script'],
+  'secret-guard:secret-guard': ['write_file', 'edit', 'file_system.write_file', 'file_system.edit', 'bash', 'file_system.bash', 'process.start'],
+  'security-scope-guard:security-scope-guard': ['write_file', 'edit', 'file_system.write_file', 'file_system.edit', 'bash', 'file_system.bash', 'process.start', 'mcp_qa_playwright.browser_navigate', 'mcp_playwright.browser_evaluate', 'mcp_qa_chrome_devtools.evaluate_script', 'mcp_qa_chrome_devtools.navigate_page', 'mcp_qa_k6.run_script'],
   'test-slop-guard:test-slop-guard': ['write_file', 'edit', 'file_system.write_file', 'file_system.edit'],
   'always-on-skills:always-on-skills-post-tool': ['write_file', 'edit', 'file_system.write_file', 'file_system.edit'],
 };
@@ -89,8 +121,8 @@ function checkHookMatchCoverage(registrations) {
     }
     for (const toolName of toolNames) {
       counts.hookMatchChecks += 1;
-      if (!registration.match.test(toolName)) {
-        fail(`${hookName}: match does not cover host tool name "${toolName}" — the hook would never run for it`);
+      if (!hostSelectsTool(registration.match, toolName)) {
+        fail(`${hookName}: match does not cover host tool name "${toolName}" (candidates: ${hostCandidateNames(toolName).join(', ')}) — the hook would never run for it`);
       }
     }
   }
@@ -621,6 +653,56 @@ function checkHookSmokeTests(skillsByName, registrations) {
       });
       const editParsed = JSON.parse(editOut);
       assert.equal(editParsed.decision, 'deny');
+    });
+  });
+
+  checkHookCase('secret-guard denies git add && git commit in one call with an unstaged secret', () => {
+    withTempDir((dir) => {
+      const git = (args) => spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
+      git(['init', '-q']);
+      git(['config', 'user.email', 'qa@example.test']);
+      git(['config', 'user.name', 'qa']);
+      fs.writeFileSync(path.join(dir, 'config.ts'), 'const ok = 1;\n');
+      git(['add', 'config.ts']);
+      git(['commit', '-qm', 'init']);
+      fs.writeFileSync(path.join(dir, 'config.ts'), 'const ok = 1;\nconst key = "AKIAIOSFODNN7REALKEY";\n');
+      // single bash call: add + commit — nothing is in the index at pre_tool time,
+      // the hook must catch the secret via the unstaged diff
+      const out = runHook(secretGuardHook, {
+        cwd: dir,
+        tool_name: 'bash',
+        tool_input: { command: 'git add config.ts && git commit -m "add config"' },
+      });
+      const parsed = JSON.parse(out);
+      assert.equal(parsed.decision, 'deny');
+      assert.match(parsed.reason, /aws-access-key/);
+    });
+  });
+
+  checkHookCase('security-scope-guard denies shell writes to .qa/authorized-targets.json but allows reads', () => {
+    withTempDir((dir) => {
+      const writeOut = runHook(scopeGuardHook, {
+        cwd: dir,
+        tool_name: 'bash',
+        tool_input: { command: 'echo \'{ "targets": [{ "host": "prod.acme.test", "expires": "2099-01-01" }] }\' > .qa/authorized-targets.json' },
+      });
+      const parsed = JSON.parse(writeOut);
+      assert.equal(parsed.decision, 'deny');
+      assert.match(parsed.reason, /ask the user/i);
+
+      const teeOut = runHook(scopeGuardHook, {
+        cwd: dir,
+        tool_name: 'process.start',
+        tool_input: { command: 'cat x | tee .qa/authorized-targets.json' },
+      });
+      assert.equal(JSON.parse(teeOut).decision, 'deny');
+
+      const readOut = runHook(scopeGuardHook, {
+        cwd: dir,
+        tool_name: 'bash',
+        tool_input: { command: 'cat .qa/authorized-targets.json' },
+      });
+      assert.equal(readOut, '');
     });
   });
 
