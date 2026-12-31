@@ -74,7 +74,7 @@ These are configuration and local baselines, not live MCP interoperability resul
 
 | OS | Command |
 | --- | --- |
-| Linux (Debian/Ubuntu) | `sudo gpg -k && sudo gpg --no-default-keyring --keyring /usr/share/keyrings/k6-archive-keyring.gpg --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys C5AD17C747E3415A3642D57D77C6C491D6AC1D69 && echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main" \| sudo tee /etc/apt/sources.list.d/k6.list && sudo apt-get update && sudo apt-get install k6` |
+| Linux (Debian/Ubuntu) | `curl -fsSL -o /tmp/k6.deb https://github.com/grafana/k6/releases/download/vX.Y.Z/k6-vX.Y.Z-linux-amd64.deb && sudo apt-get install -y /tmp/k6.deb` — set `vX.Y.Z` to the version pinned in `.github/workflows/validate.yml` (`linux-arm64.deb` on ARM). No apt repo or keyserver needed; that method fails on machines without dirmngr/keyserver access (it broke CI before the workflow switched to the .deb). |
 | Linux (Fedora/RHEL/CentOS) | `sudo dnf install https://dl.k6.io/rpm/repo.rpm && sudo dnf install k6` |
 | Linux (Alpine) | `apk add k6` |
 | Linux (Arch) | `pacman -S k6` |
@@ -100,12 +100,12 @@ No separate install needed — both run via `npx` with pinned versions in `.vibe
 
 | Tool | How to update |
 | --- | --- |
-| k6 | `sudo apt-get update && sudo apt-get install --only-upgrade k6` (apt) · `brew upgrade k6` (macOS) · `winget upgrade k6` (Windows) |
+| k6 | Debian/Ubuntu: download the newer pinned `.deb` from the k6 releases page and reinstall with `sudo apt-get install -y /tmp/k6.deb` · `brew upgrade k6` (macOS) · `winget upgrade k6` (Windows) |
 | Playwright MCP | Bump the pinned version in `.vibe/config.toml` (`@playwright/mcp@X.Y.Z`) |
 | Chrome DevTools MCP | Bump the pinned version in `.vibe/config.toml` (`chrome-devtools-mcp@X.Y.Z`) |
 | Node.js | `nvm install <version>` and update `.github/workflows/validate.yml` |
 
-After updating any pinned version, run `node scripts/validate.mjs` to confirm the new version passes all checks. Update `.vibe/config.toml` versions deliberately in their own commit so the diff is reviewable.
+After updating any pinned version, run `node scripts/validate.mjs` to confirm the new version passes all checks. Keep `.github/workflows/validate.yml` and `docs/latest-versions.md` in sync with any k6 or Node.js bump (the validator checks the doc side). Update `.vibe/config.toml` versions deliberately in their own commit so the diff is reviewable.
 
 ## k6 built-in dashboard
 

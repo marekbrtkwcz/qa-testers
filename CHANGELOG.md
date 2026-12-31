@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `always-on-skills` hook `appliesTo`: the monorepo patterns `*tests/*`, `*test/*`, `*e2e/*` compiled (via `globToRegExp`, where `*` becomes `.*`) to unanchored regexes that matched any directory merely ending in "test"/"tests" — `src/latest/index.ts`, `src/contest/score.ts`, `src/attest/verify.ts`, `src/fastest/cache.ts` and `src/contests/foo.ts` all received the unslop-tests reminder (each seen failing in new validator smoke cases before the fix). Replaced with segment-anchored `*/tests/*`, `*/test/*`, `*/e2e/*`; the root-level `tests/*`, `test/*`, `e2e/*` patterns are kept. Hook smoke tests 25 → 32.
 - `evals/activation-collisions.cases.jsonl` notes claimed `writing-unit-tests` is always-on in this workspace; only `unslop-tests` and `unslop-answers` are (the evals README stated it correctly). Notes corrected, and the unslop-answers collision case no longer lists the always-on `unslop-tests` under `expect_inactive`.
 - `README.md`: Project Structure now lists `evals/`; the Validation section documents `--skip-k6-mcp` for offline runs.
+- `README.md` k6 instructions: the Debian/Ubuntu row documented the apt-repo + keyserver install that fails on machines without dirmngr/keyserver access (it broke CI before the workflow switched to the pinned .deb); the row now uses the same pinned-.deb install as CI, the update table no longer assumes an apt repo, and the update paragraph calls out keeping the CI pin and the versions doc in sync.
 
 ### Changed
 
