@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Eval pilot preparation for `collide-small-diff-quick-review`: a fixture diff, `context.goal`, explicit line-2 Must-fix and `request changes` criteria, and stdout-only `evals/plugin_snapshot.py` with host alias validation, complete alias inventories, present/absent assertions, resolver-issue failure and no re-exec or file output. `evals/PILOT.md` contains the manual runbook and recording template. Initial prepare/run/cleanup and re-exec/file-output prototypes were removed after independent safety reviews; no executable runner or behavioural runs are included. Also added `__pycache__/` to `.gitignore` for the Python utility.
 - Four activation-collision eval cases for the security cluster in `evals/activation-collisions.cases.jsonl` (10 → 14 cases): LLM manipulation vs application security, IDOR probing vs contract/review skills, RAG indirect injection vs retrieval-quality evals, and security diff-review vs live probing. Status unchanged: prepared, not yet executed (runs require fresh host sessions; protocol in `evals/README.md`).
 
 ## [0.4.0] - 2026-12-31

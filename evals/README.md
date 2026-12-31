@@ -35,6 +35,12 @@ criteria, and record model, version and trial outputs next to the case file.
 The full protocol is in `.vibe/plugins/ai-quality/skills/testing-agent-skills/SKILL.md`
 (phases 2-5) with the case format in its `resources/case-file-schema.md`.
 
+Preparation assets for `collide-small-diff-quick-review` are documented in
+`evals/PILOT.md`: a fixture, corrected goal and verdict, the source-tree
+`evals/plugin_snapshot.py` utility, and a manual runbook/recording template. An
+initial executable runner was removed after safety review; no runner or behavioural
+run records exist.
+
 Prompts are written in Polish, matching how this collection's user actually
 types; each case's `notes` carries an English gloss. Because unslop-tests and
 unslop-answers are always-on in this workspace, collision cases check the order

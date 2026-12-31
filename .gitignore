@@ -4,3 +4,4 @@ node_modules/
 .vibe/logs/
 .qa/
 .ai-outputs/
+__pycache__/
