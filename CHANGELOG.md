@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-31
+
+Plugin versions in this release: `api-testing` 0.2.0, `test-automation` 0.3.0, `non-functional-testing` 0.3.0, and `ai-quality` 0.2.0 — all minor bumps (new skills and resources since 0.3.0, names and scopes approved by the user). The other nine plugins are unchanged: `authoring` 0.1.1 and `always-on-skills` 0.1.2; `qa-core`, `quality-gates`, `print-tool-info`, `plan-explore-review-commit` 0.1.1; `orchestration-basics`, `ui-api-automation`, `ui-api-automation-minimal` 0.1.0. Highlights: five new model-invocable skills (`writing-e2e-tests`, `testing-web-vitals`, `writing-integration-tests`, `testing-non-rest-apis`, `evaluating-retrieval-quality`), a resources set for `api-playwright-test-developer`, an advisory trigger-collision check in `scripts/validate.mjs`, and the evals collision suite grown from 6 to 10 cases. Produced as etaps A, C, B, D1–D4 of the second collection audit, each committed and CI-verified separately.
+
 ### Added
 
 - `api-playwright-test-developer` gained a `resources/` set (it was the only 191-line source skill with none): `auth-token-caching.md`, `fixture-teardown.md`, `schema-validation.md`, `data-driven-tables.md`, `hybrid-api-ui-seeding.md`, linked from a new Resource Map in the SKILL.md.
