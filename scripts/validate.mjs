@@ -406,7 +406,18 @@ function checkSkillsIndex(skillsByName) {
 // whose descriptions already name each other are exempt: that sentence is the disambiguation.
 const TRIGGER_STOPWORDS = new Set(('a an the and or of to in on for with without when use uses using used is are be been being this that these those it its as at by from into about over after before between not no can could should would may might must will shall do does did done make makes made making you your we our they their them he she his her my me i if then than so such per via etc each every any all some many much more most other another both few own same too very just also only skill skills agent agents prompt prompts instruction instructions project collection asset assets new existing current given based within across onto upon among while').split(' '));
 
+// Readability overrides for common words whose crude stems look like rare trigger
+// tokens ("covers" -> "cov", "names" -> "nam"). These are not stopwords: keeping
+// the words preserves advisory pair membership while making the log understandable.
+const TRIGGER_STEM_EXCEPTIONS = new Map([
+  ['covers', 'cover'],
+  ['names', 'name'],
+  ['plus', 'plus'],
+  ['always', 'always'],
+]);
+
 function triggerStem(word) {
+  if (TRIGGER_STEM_EXCEPTIONS.has(word)) return TRIGGER_STEM_EXCEPTIONS.get(word);
   for (const suffix of ['ing', 'ers', 'ies', 'es', 's']) {
     if (word.length > suffix.length + 2 && word.endsWith(suffix)) {
       return suffix === 'ies' ? `${word.slice(0, -suffix.length)}y` : word.slice(0, -suffix.length);

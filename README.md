@@ -31,7 +31,7 @@ qa-testers/
 │       ├── ui-api-automation           # Full UI + API suite: explore, plan, implement, review, verify
 │       └── ui-api-automation-minimal   # Compact UI + API pack for a small first batch of tests
 ├── docs/
-│   └── skills-index.md                 # Table of all 98 skills, generated from skill frontmatter
+│   └── skills-index.md                 # Table of all 103 skills, generated from skill frontmatter
 ├── evals/
 │   ├── activation-collisions.cases.jsonl  # Skill-eval collision cases (JSONL; prepared, not yet executed)
 │   └── README.md                         # Suite convention and run protocol
@@ -51,7 +51,7 @@ qa-testers/
 ## Included
 
 - 13 native Vibe plugins.
-- 98 skill entry points, 47 native subagents, and 15 knowledge entries.
+- 103 skill entry points, 47 native subagents, and 15 knowledge entries.
 - Shared Playwright, k6, and Chrome DevTools MCP configuration in `.vibe/config.toml`.
 
 ## Validation
