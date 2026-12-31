@@ -62,7 +62,7 @@ qa-testers/
 ## Included
 
 - 16 native Vibe plugins (including 5 hook plugins: `always-on-skills`, `print-tool-info`, `test-slop-guard`, `secret-guard`, and opt-in `security-scope-guard`).
-- 103 skill entry points, 47 native subagents, 15 knowledge entries, and 6 native hooks.
+- 103 skill entry points, 42 native subagents, 15 knowledge entries, and 6 native hooks.
 - Shared Playwright, k6, and Chrome DevTools MCP configuration in `.vibe/config.toml`.
 - Ready-to-use TypeScript starter templates under `tests/perf/templates/` (k6), `tests/a11y/templates/` (Playwright + axe-core), and `tests/api/templates/` (Playwright + Zod v4).
 

@@ -36,7 +36,7 @@ Look for tests and page objects that already cover the feature. Extend them rath
 
 ### 3. Explore the UI
 
-Walk the flow in the browser. Record in the plan: page structure, async behaviour (spinners, lazy loading, requests that gate the UI), stable locators from the accessibility snapshot, and assumptions confirmed or rejected. Re-snapshot after each navigation.
+Walk the flow with a Playwright CLI probe spec (`npx playwright test`). Record in the plan: page structure, async behaviour (spinners, lazy loading, requests that gate the UI), stable locators from the dumped accessibility snapshot, and assumptions confirmed or rejected. Re-dump the snapshot after each navigation.
 
 ### 4. Design the tests
 
@@ -82,9 +82,9 @@ Assumptions, risks, open questions: <list>
 - Qualified name: `test-automation:ui-test-automation`.
 - Capabilities: read, search, edit, execute, todo.
 - Do not spawn other agents.
-- Source MCP server: qa_playwright. Vibe 3.2.10 subagents spawned from a named configuration do not inherit MCP; perform MCP-dependent work in the root conversation and do not claim it was performed here.
+- MCP note: named subagents do not inherit MCP servers on Vibe 3.2.10, so no qa_playwright tools are enabled here. Drive the browser through the Playwright CLI in bash (probe specs run with `npx playwright test`, plus `npx playwright codegen`/`screenshot`); MCP-based exploration belongs to the root conversation — never claim it was performed here.
 ## Source description
 
 Implements Playwright UI tests from a test plan through a documented, plan-first workflow - writes an action plan to .ai-outputs/ before acting, explores the app, implements with page objects, tags tests as TEST_PLAN.md defines, and gates completion on a full-suite run. Use when UI automation must trace back to a test plan, when the plan should be reviewable before any code is written, or when a repo keeps TEST_PLAN.md and page-object conventions. For quick single-spec work in an existing setup, use playwright-automation-engineer-ts.
 '''
-enabled_tools = ["skill*", "ask_user_question", "read_file", "file_system.read_file", "grep", "search", "file_system.grep", "file_system.search", "write_file", "file_system.write_file", "edit", "file_system.edit", "bash", "git_bash", "powershell", "file_system.bash", "process_*", "process.*", "todo", "todo_*", "qa_playwright_*", "mcp_qa_playwright.*", "qa_playwright.*"]
+enabled_tools = ["skill*", "ask_user_question", "read_file", "file_system.read_file", "grep", "search", "file_system.grep", "file_system.search", "write_file", "file_system.write_file", "edit", "file_system.edit", "bash", "git_bash", "powershell", "file_system.bash", "process_*", "process.*", "todo", "todo_*"]

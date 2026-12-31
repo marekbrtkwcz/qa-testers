@@ -9,7 +9,7 @@ Pick this pack for a first batch of tests or a project without a test framework.
 | Agent                                    | Role                                                                 |
 | ---------------------------------------- | -------------------------------------------------------------------- |
 | `QA Orchestrator (Minimal)`              | Collects inputs, delegates every step, writes the summary            |
-| `Explorer Agent (Minimal)`               | Explores the OpenAPI spec or the UI (Playwright MCP), one side a run |
+| `Explorer Agent (Minimal)`               | Explores the OpenAPI spec or the UI (Playwright CLI in the subagent, MCP in the root conversation), one side a run |
 | `Test Planner (Minimal)`                 | A short P0-first plan with task ids                                  |
 | `Test Framework Starter Agent (Minimal)` | Sets up Playwright only when no usable framework exists              |
 | `Test Coder Agent (Minimal)`             | Implements the assigned UI or API tasks and runs them                |

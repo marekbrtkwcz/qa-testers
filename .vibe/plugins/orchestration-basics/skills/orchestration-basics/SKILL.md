@@ -19,7 +19,6 @@ The root conversation can spawn one level in Vibe 3.2.10. A spawned orchestrator
 | Explorer | `orchestration-basics:basics-explorer` |
 | Planner | `orchestration-basics:basics-planner` |
 
-The orchestrator is also available as `orchestration-basics:basics-orchestrator`; normally coordinate in this conversation instead of spawning a second orchestrator.
 
 ---
 

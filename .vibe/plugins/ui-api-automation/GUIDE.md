@@ -10,7 +10,7 @@ Pick this pack when you want the full loop with a review and a verification stag
 | ------------------------------ | ----------------------------------------------------------------------------- |
 | `QA Orchestrator`              | Collects inputs, delegates every step, routes fixes back, writes the summary |
 | `OpenAPI Explorer`             | Endpoint inventory and BE test matrix from the spec                          |
-| `FE Explorer (Playwright MCP)` | UI flow map, locator and flakiness risks, FE test cases, from the live app   |
+| `FE Explorer` | UI flow map, locator and flakiness risks, FE test cases, from the live app   |
 | `Test Planner`                 | One prioritized plan with an FE/BE task split                                |
 | `FE Test Implementer`          | Playwright UI tests for the FE tasks; runs them before handing back          |
 | `BE Test Implementer`          | API tests for the BE tasks; runs them before handing back                    |

@@ -91,9 +91,9 @@ Send inputs a validator should reject and **observe the response**. Goal is evid
 
 **When a response indicates a real injection path, stop and report.** Confirming a vulnerability class is your job; developing it into an exploit is not.
 
-### Phase 5: Data exposure and security headers (via browser DevTools)
+### Phase 5: Data exposure and security headers (via a live-traffic probe)
 
-Use `qa_chrome_devtools` and `qa_playwright` MCP tools to inspect live (on Vibe 3.2.10 a subagent spawned from a named configuration does not inherit MCP, so these exist only in the root conversation — see "Vibe agent identity" below; if you cannot call them, perform the equivalent manual checks and label them manual):
+Capture live traffic with a Playwright CLI probe spec in bash that records requests/responses/headers (`page.on('request'/'response')`, dump to a file) and run it with `npx playwright test` (on Vibe 3.2.10 a subagent spawned from a named configuration does not inherit MCP, so qa_chrome_devtools/qa_playwright exist only in the root conversation — see "Vibe agent identity" below; if neither works, perform the equivalent manual checks and label them manual):
 
 - API responses containing fields the client never displays (check against spec).
 - Personal data in URLs (lands in logs and referrers).
@@ -172,6 +172,6 @@ Bold is reserved for expected allows, as in the skill; findings are marked in th
 - Qualified name: `non-functional-testing:security-auditor`.
 - Capabilities: read, search, edit, execute, web, todo.
 - Do not spawn other agents.
-- Source MCP servers: qa_chrome_devtools, qa_playwright. Vibe 3.2.10 subagents spawned from a named configuration do not inherit MCP; perform MCP-dependent work in the root conversation and do not claim it was performed here.
+- MCP note: named subagents do not inherit MCP servers on Vibe 3.2.10, so no qa_chrome_devtools/qa_playwright tools are enabled here. Capture live traffic with a Playwright CLI probe spec that records network requests in bash; DevTools-MCP inspection belongs to the root conversation — never claim it was performed here.
 '''
-enabled_tools = ["skill*", "ask_user_question", "read_file", "file_system.read_file", "grep", "search", "file_system.grep", "file_system.search", "write_file", "file_system.write_file", "edit", "file_system.edit", "bash", "git_bash", "powershell", "file_system.bash", "process_*", "process.*", "web_search", "web_fetch", "todo", "todo_*", "qa_chrome_devtools_*", "mcp_qa_chrome_devtools.*", "qa_chrome_devtools.*", "qa_playwright_*", "mcp_qa_playwright.*", "qa_playwright.*"]
+enabled_tools = ["skill*", "ask_user_question", "read_file", "file_system.read_file", "grep", "search", "file_system.grep", "file_system.search", "write_file", "file_system.write_file", "edit", "file_system.edit", "bash", "git_bash", "powershell", "file_system.bash", "process_*", "process.*", "web_search", "web_fetch", "todo", "todo_*"]

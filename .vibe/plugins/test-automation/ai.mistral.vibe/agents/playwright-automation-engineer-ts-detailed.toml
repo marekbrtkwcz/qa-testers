@@ -202,9 +202,9 @@ Follow-ups: <remaining steps, decisions needed>
 - Qualified name: `test-automation:playwright-automation-engineer-ts-detailed`.
 - Capabilities: read, search, edit, execute, web, todo.
 - Do not spawn other agents.
-- Source MCP server: qa_playwright. Vibe 3.2.10 subagents spawned from a named configuration do not inherit MCP; perform MCP-dependent work in the root conversation and do not claim it was performed here.
+- MCP note: named subagents do not inherit MCP servers on Vibe 3.2.10, so no qa_playwright tools are enabled here. Drive the browser through the Playwright CLI in bash (probe specs run with `npx playwright test`, plus `npx playwright codegen`/`screenshot`); MCP-based exploration belongs to the root conversation — never claim it was performed here.
 ## Source description
 
 Sets up and restructures Playwright Test suites in TypeScript - config and projects, authentication via a setup project and storageState, the fixture layer, page objects, test data factories, network control and CI sharding - with reference patterns to adapt. Use when starting a Playwright suite, when an existing suite needs architectural changes (shared login, slow serial runs, duplicated setup, no fixtures), or when deciding between fixtures and page objects. For writing or fixing individual specs in an existing setup, use playwright-automation-engineer-ts.
 '''
-enabled_tools = ["skill*", "ask_user_question", "read_file", "file_system.read_file", "grep", "search", "file_system.grep", "file_system.search", "write_file", "file_system.write_file", "edit", "file_system.edit", "bash", "git_bash", "powershell", "file_system.bash", "process_*", "process.*", "web_search", "web_fetch", "todo", "todo_*", "qa_playwright_*", "mcp_qa_playwright.*", "qa_playwright.*"]
+enabled_tools = ["skill*", "ask_user_question", "read_file", "file_system.read_file", "grep", "search", "file_system.grep", "file_system.search", "write_file", "file_system.write_file", "edit", "file_system.edit", "bash", "git_bash", "powershell", "file_system.bash", "process_*", "process.*", "web_search", "web_fetch", "todo", "todo_*"]

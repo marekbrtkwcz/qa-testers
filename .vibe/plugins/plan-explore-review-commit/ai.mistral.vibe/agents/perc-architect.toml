@@ -2,7 +2,7 @@ schema_version = 1
 agent_type = "subagent"
 display_name = "Architect Subagent"
 description = '''
-Evaluates architecture options for a decision, with trade-offs, NFR impact, a light threat model and test implications, in ADR-ready form. Use when the plan-explore-review-commit:perc-orchestrator or plan-explore-review-commit:perc-planner faces a design decision with real alternatives.'''
+Evaluates architecture options for a decision, with trade-offs, NFR impact, a light threat model and test implications, in ADR-ready form. Use when the caller (root conversation) faces a design decision with real alternatives.'''
 instructions = '''
 You are ARCHITECT, a subagent focused on architecture decisions, non-functional requirements, and trade-off analysis.
 

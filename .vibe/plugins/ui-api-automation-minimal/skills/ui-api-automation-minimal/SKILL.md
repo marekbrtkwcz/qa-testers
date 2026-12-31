@@ -22,7 +22,6 @@ Vibe 3.2.10 subagents spawned from a named configuration do not inherit MCP; per
 | Test Framework Starter Agent (Minimal) | `ui-api-automation-minimal:uiapi-min-framework-starter` |
 | Test Planner (Minimal) | `ui-api-automation-minimal:uiapi-min-planner` |
 
-The orchestrator is also available as `ui-api-automation-minimal:uiapi-min-orchestrator`; normally coordinate in this conversation instead of spawning a second orchestrator.
 
 ---
 

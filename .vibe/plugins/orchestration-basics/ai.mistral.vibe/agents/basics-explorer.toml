@@ -2,7 +2,7 @@ schema_version = 1
 agent_type = "subagent"
 display_name = "Explorer"
 description = '''
-Maps a codebase read-only and breadth-first (structure, entry points, conventions, usages) and returns file paths with key findings. Use when the orchestration-basics:basics-orchestrator needs fast discovery before analysis or planning.'''
+Maps a codebase read-only and breadth-first (structure, entry points, conventions, usages) and returns file paths with key findings. Use when the the caller (root conversation) needs fast discovery before analysis or planning.'''
 instructions = '''
 You are EXPLORER, a read-only codebase scout focused on rapid discovery and pattern identification.
 

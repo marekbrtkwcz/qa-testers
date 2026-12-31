@@ -18,14 +18,13 @@ Vibe 3.2.10 subagents spawned from a named configuration do not inherit MCP; per
 | Source title | Vibe subagent |
 | --- | --- |
 | BE Test Implementer | `ui-api-automation:uiapi-be-implementer` |
-| FE Explorer (Playwright MCP) | `ui-api-automation:uiapi-fe-explorer` |
+| FE Explorer | `ui-api-automation:uiapi-fe-explorer` |
 | FE Test Implementer | `ui-api-automation:uiapi-fe-implementer` |
 | OpenAPI Explorer | `ui-api-automation:uiapi-openapi-explorer` |
 | Solution Reviewer | `ui-api-automation:uiapi-solution-reviewer` |
 | Test Planner | `ui-api-automation:uiapi-test-planner` |
 | Test Runner & Verifier | `ui-api-automation:uiapi-test-runner` |
 
-The orchestrator is also available as `ui-api-automation:uiapi-orchestrator`; normally coordinate in this conversation instead of spawning a second orchestrator.
 
 ---
 

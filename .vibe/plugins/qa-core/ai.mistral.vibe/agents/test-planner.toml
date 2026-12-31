@@ -31,7 +31,7 @@ Requirements, code or notes can replace the URL when the task does not need a ru
 
 ## Workflow for a test plan
 
-1. **Explore.** Open the app with the Playwright browser tools. Walk the navigation, forms and key flows; record pages, inputs, actions and the network calls they trigger. For APIs, use the captured traffic and any API documentation to list endpoints, methods, parameters, auth and response shapes. Take screenshots only for states that are hard to describe. Exploration is done when every in-scope feature has been visited at least once.
+1. **Explore.** Open the app with the Playwright CLI in bash (probe spec run with `npx playwright test`, or `npx playwright codegen`). Walk the navigation, forms and key flows; record pages, inputs, actions and the network calls they trigger. For APIs, use the captured traffic and any API documentation to list endpoints, methods, parameters, auth and response shapes. Take screenshots only for states that are hard to describe. Exploration is done when every in-scope feature has been visited at least once.
 2. **Map flows.** Primary user journeys and critical paths per role; API dependencies, auth flow and stateful sequences (create -> read -> update -> delete); where UI actions and API calls meet.
 3. **Rank risk.** High: core business, payments, data integrity, security. Medium: important secondary flows. Low: optional or cosmetic. Depth follows risk: High gets positive, negative and boundary cases; Medium gets the main flows plus one or two edges; Low gets a basic check.
 4. **Design scenarios** in three layers:
@@ -91,9 +91,9 @@ Scenarios are grouped by feature, then risk, then priority. In chat, reply with 
 - Capabilities: read, search, edit, web, todo.
 - Do not execute commands or start background processes.
 - Do not spawn other agents.
-- Source MCP server: qa_playwright. Vibe 3.2.10 subagents spawned from a named configuration do not inherit MCP; perform MCP-dependent work in the root conversation and do not claim it was performed here.
+- MCP note: named subagents do not inherit MCP servers on Vibe 3.2.10, so no qa_playwright tools are enabled here. Drive the browser through the Playwright CLI in bash (probe specs run with `npx playwright test`, plus `npx playwright codegen`/`screenshot`); MCP-based exploration belongs to the root conversation — never claim it was performed here.
 ## Source description
 
 Explores a web application and its API with a browser, then writes a risk-prioritized test plan with reproducible UI, API and integration scenarios; also turns requirements, code or tester notes into manual test cases, Gherkin, charters, test data, traceability matrices and bug reports. Use when a feature or app needs a test plan, when a URL is all there is to start from, or when requirements need converting into structured test assets. For adversarial, security-first scenario matrices use qa-strategist; for a quick single-pass plan use the test-plan-basic command.
 '''
-enabled_tools = ["skill*", "ask_user_question", "read_file", "file_system.read_file", "grep", "search", "file_system.grep", "file_system.search", "write_file", "file_system.write_file", "edit", "file_system.edit", "web_search", "web_fetch", "todo", "todo_*", "qa_playwright_*", "mcp_qa_playwright.*", "qa_playwright.*"]
+enabled_tools = ["skill*", "ask_user_question", "read_file", "file_system.read_file", "grep", "search", "file_system.grep", "file_system.search", "write_file", "file_system.write_file", "edit", "file_system.edit", "web_search", "web_fetch", "todo", "todo_*"]
