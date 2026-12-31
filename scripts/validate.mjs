@@ -969,6 +969,13 @@ function checkHookSmokeTests(skillsByName, registrations) {
     { pattern: 'e2e/*', file: 'e2e/example.py', matches: true },
     { pattern: '*conftest.py', file: 'nested/conftest.py', matches: true },
     { pattern: '*tests/* monorepo', file: 'packages/app/tests/foo.ts', matches: true },
+    { pattern: '*/test/* monorepo', file: 'packages/app/test/foo.ts', matches: true },
+    { pattern: '*/e2e/* monorepo', file: 'packages/app/e2e/foo.ts', matches: true },
+    { pattern: 'false positive: latest', file: 'src/latest/index.ts', matches: false },
+    { pattern: 'false positive: contest', file: 'src/contest/score.ts', matches: false },
+    { pattern: 'false positive: attest', file: 'src/attest/verify.ts', matches: false },
+    { pattern: 'false positive: fastest', file: 'src/fastest/cache.ts', matches: false },
+    { pattern: 'false positive: contests', file: 'src/contests/foo.ts', matches: false },
     { pattern: 'non-test source', file: 'src/example.ts', matches: false },
     { pattern: 'missing file path', file: null, matches: false },
   ];

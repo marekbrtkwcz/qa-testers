@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The k6 offline hint in `scripts/validate.mjs` claimed only "the first run may need network access"; empirically `k6 x mcp` needs network on **every** run (automatic extension resolution) and exits 107 offline even with a warm build cache. The hint now states this.
 - `docs/vibe-compat.md` rewritten against the 3.2.10 host source and dead-proxy experiments: `knowledge/` folders are host-loaded and validated (exact limits listed), `rules/` is not loaded at all, guides are knowledge folders and are loaded, `plugin.json` descriptions have no host length limit, and `qa_k6` requires network on every start.
+- `always-on-skills` hook `appliesTo`: the monorepo patterns `*tests/*`, `*test/*`, `*e2e/*` compiled (via `globToRegExp`, where `*` becomes `.*`) to unanchored regexes that matched any directory merely ending in "test"/"tests" — `src/latest/index.ts`, `src/contest/score.ts`, `src/attest/verify.ts`, `src/fastest/cache.ts` and `src/contests/foo.ts` all received the unslop-tests reminder (each seen failing in new validator smoke cases before the fix). Replaced with segment-anchored `*/tests/*`, `*/test/*`, `*/e2e/*`; the root-level `tests/*`, `test/*`, `e2e/*` patterns are kept. Hook smoke tests 25 → 32.
+- `evals/activation-collisions.cases.jsonl` notes claimed `writing-unit-tests` is always-on in this workspace; only `unslop-tests` and `unslop-answers` are (the evals README stated it correctly). Notes corrected, and the unslop-answers collision case no longer lists the always-on `unslop-tests` under `expect_inactive`.
+- `README.md`: Project Structure now lists `evals/`; the Validation section documents `--skip-k6-mcp` for offline runs.
 
 ### Changed
 

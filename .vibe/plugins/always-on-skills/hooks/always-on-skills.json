@@ -5,7 +5,7 @@
       "name": "unslop-tests",
       "enabled": true,
       "invariant": "A test that cannot fail proves nothing. No tautological assertions, no mock-only tests, no hardcoded waits, no retries used as a fix. Every new or edited test must be seen failing against the broken behaviour before it counts as passing.",
-      "appliesTo": ["*.test.*", "*.spec.*", "tests/*", "test/*", "e2e/*", "*tests/*", "*test/*", "*e2e/*", "*conftest.py"]
+      "appliesTo": ["*.test.*", "*.spec.*", "tests/*", "test/*", "e2e/*", "*/tests/*", "*/test/*", "*/e2e/*", "*conftest.py"]
     },
     {
       "name": "unslop-answers",

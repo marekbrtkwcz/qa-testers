@@ -32,6 +32,9 @@ qa-testers/
 │       └── ui-api-automation-minimal   # Compact UI + API pack for a small first batch of tests
 ├── docs/
 │   └── skills-index.md                 # Table of all 98 skills, generated from skill frontmatter
+├── evals/
+│   ├── activation-collisions.cases.jsonl  # Skill-eval collision cases (JSONL; prepared, not yet executed)
+│   └── README.md                         # Suite convention and run protocol
 ├── scripts/
 │   └── validate.mjs                    # Project validator: structure, references, MCP config, k6 smoke test, hooks
 ├── tests/
@@ -53,7 +56,7 @@ qa-testers/
 
 ## Validation
 
-Run `node scripts/validate.mjs`. It checks project structure, references, shared MCP configuration, the local k6 version (minimum `v0.50.0` for `k6 x mcp`, skipped when k6 is not installed), a live `k6 x mcp` JSON-RPC initialize smoke test (skipped when k6 is not installed), hook registration and hook smoke tests; it does not replace `/reload-plugins` or live MCP tests.
+Run `node scripts/validate.mjs`. It checks project structure, references, shared MCP configuration, the local k6 version (minimum `v0.50.0` for `k6 x mcp`, skipped when k6 is not installed), a live `k6 x mcp` JSON-RPC initialize smoke test (skipped when k6 is not installed), hook registration and hook smoke tests; it does not replace `/reload-plugins` or live MCP tests. Offline or behind a blocking proxy, run `node scripts/validate.mjs --skip-k6-mcp`: `k6 x mcp` needs network access on every run (automatic extension resolution) and exits 107 before the handshake otherwise (see [docs/vibe-compat.md](docs/vibe-compat.md)).
 
 GitHub Actions runs the same command on every push and pull request (`.github/workflows/validate.yml`) and fails on a non-zero exit. The check is advisory until `Validate / validate` is configured as a required check in branch protection.
 
