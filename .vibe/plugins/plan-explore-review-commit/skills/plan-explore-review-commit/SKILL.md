@@ -30,7 +30,7 @@ Your responsibilities:
 
 You are the orchestrator in this conversation. Coordinate the work and hand each step to a pack subagent with `agents.spawn` (`config_name` is the qualified name in the table below).
 
-The root conversation can spawn one level in Vibe 3.2.9. A spawned orchestrator cannot spawn further subagents in this version; in that case return the packet to this conversation and perform the step here. If an agent is unavailable, state the fallback in the summary.
+The root conversation can spawn one level in Vibe 3.2.10. A spawned orchestrator cannot spawn further subagents in this version; in that case return the packet to this conversation and perform the step here. If an agent is unavailable, state the fallback in the summary.
 
 The orchestrator is also available as `plan-explore-review-commit:perc-orchestrator`; normally coordinate in this conversation instead of spawning a second orchestrator.
 

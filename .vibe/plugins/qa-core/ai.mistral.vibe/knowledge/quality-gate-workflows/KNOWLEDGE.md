@@ -69,7 +69,7 @@ The difference matters: `continue-on-error`/`allow_failure` shows an amber resul
 
 ## Determinism and hygiene
 
-- Pin action versions (`actions/checkout@v4`) and container images by tag or digest; a floating action is an unreviewed dependency in the gate.
+- Pin action versions (`actions/checkout@v7`, or the full-length commit SHA in high-security repositories) and container images by tag or digest; a floating action is an unreviewed dependency in the gate.
 - Set an explicit `timeout-minutes` on every job. A hung job is an unresolvable required check.
 - Set least-privilege `permissions:` per job; add `pull-requests: write` only where a comment is posted.
 - Never `echo` a secret, and never pass one into a step that runs untrusted PR code.

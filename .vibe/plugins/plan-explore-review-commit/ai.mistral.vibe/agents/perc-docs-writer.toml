@@ -185,6 +185,6 @@ Follow the [Conventional Commits](https://www.conventionalcommits.org/) style:
 - Capabilities: read, search, edit.
 - Do not execute commands or start background processes.
 - Do not spawn other agents.
-- Vibe 3.2.9 subagent sessions cannot spawn further subagents; return the work to the caller instead.
+- Vibe 3.2.10 child sessions cannot spawn further subagents; return the work to the caller instead.
 '''
 enabled_tools = ["skill*", "ask_user_question", "read_file", "file_system.read_file", "grep", "search", "file_system.grep", "file_system.search", "write_file", "file_system.write_file", "edit", "file_system.edit"]

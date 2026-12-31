@@ -10,7 +10,7 @@ One config file replaces ESLint config + Prettier config + import-sort plugin.
 
 ```jsonc
 {
-  "$schema": "https://biomejs.dev/schemas/2.0.0/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
   "files": {
     "includes": ["**", "!package-lock.json", "!playwright-report/**", "!test-results/**", "!dist/**", "!coverage/**"]
   },
@@ -47,8 +47,8 @@ One config file replaces ESLint config + Prettier config + import-sort plugin.
 {
   "scripts": {
     "check": "biome check --write . && npm run tsc:check",
-    "check:ci": "biome check . && npm run tsc:check",
-    "lint": "biome lint .",
+    "check:ci": "biome check --error-on-warnings . && npm run tsc:check",
+    "lint": "biome lint --error-on-warnings .",
     "format": "biome format --write .",
     "format:check": "biome format .",
     "tsc:check": "tsc --noEmit",
@@ -59,19 +59,21 @@ One config file replaces ESLint config + Prettier config + import-sort plugin.
     "deps:upgrade:patch": "ncu -u --target patch && npm install",
     "deps:upgrade:interactive": "ncu -u -i"
   },
-  "engines": { "node": ">=20" },
+  "engines": { "node": ">=26" },
   "lint-staged": {
     "*.{ts,tsx,js,jsx,mjs,cjs,json}": ["biome check --write --no-errors-on-unmatched"]
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.0.0",
-    "typescript": "^5.0.0",
+    "@biomejs/biome": "^2.6.12",
+    "typescript": "^5.9.0",
     "husky": "^9.0.0",
-    "lint-staged": "^15.0.0",
+    "lint-staged": "^17.0.0",
     "npm-check-updates": "^23.0.0"
   }
 }
 ```
+
+Version notes (npm registry, checked 2026-12-31): Node 26 is Active LTS — use `"node": ">=24"` only when Maintenance LTS must be supported; Biome 2.6.12 is current; TypeScript 7.1.2 is newest (TS 7 = new Go codebase, 6.0 was the bridge) but 5.9.x remains fine for most projects; lint-staged is on 17.x.
 
 ## Dependency updates (npm-check-updates)
 
@@ -94,8 +96,8 @@ ncu -u -f "typescript @types/*"  # only TS-related
 | Script | Purpose | Mutates? | CI? |
 | --- | --- | --- | --- |
 | `check` | Local: biome fix + tsc | Yes | No |
-| `check:ci` | CI: biome check + tsc | No | Yes |
-| `lint` | biome lint only | No | Yes |
+| `check:ci` | CI: biome check --error-on-warnings + tsc | No | Yes |
+| `lint` | biome lint --error-on-warnings | No | Yes |
 | `format` | biome format --write | Yes | No |
 | `format:check` | biome format check | No | Yes |
 | `tsc:check` | tsc --noEmit | No | Yes |
@@ -165,8 +167,8 @@ jobs:
     name: Biome + Type Check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: package.json
           cache: npm
@@ -191,8 +193,8 @@ jobs:
   quality:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: package.json
           cache: npm

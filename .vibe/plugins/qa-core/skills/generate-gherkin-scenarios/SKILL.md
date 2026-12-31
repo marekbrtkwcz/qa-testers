@@ -19,7 +19,7 @@ Take these from what the user typed after the command, or from the conversation.
 Start the subagent `qa-core:test-planner` with `agents.spawn`: set `config_name` to that qualified name and put the task in `message`.
 If the agent is unavailable or nested delegation is blocked, do the task yourself following the steps below and say so.
 
-Vibe 3.2.9 subagent sessions do not inherit MCP; perform MCP-dependent steps in this root conversation and do not claim subagent browser/API exploration.
+Vibe 3.2.10 subagents spawned from a named configuration do not inherit MCP; perform MCP-dependent steps in this root conversation and do not claim subagent browser/API exploration.
 
 # Task
 

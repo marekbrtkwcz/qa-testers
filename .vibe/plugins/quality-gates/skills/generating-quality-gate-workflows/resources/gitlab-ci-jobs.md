@@ -8,7 +8,7 @@ GitLab expresses soft gates with `allow_failure`, which is a genuine first-class
 stages: [lint, test, verify, security, governance]
 
 default:
-  image: node:20
+  image: node:26
   interruptible: true # supersede on new pushes
   cache:
     key:
@@ -118,7 +118,7 @@ The `|| echo` makes the job green whatever the tool says, and the `allow_failure
 ```yaml
 e2e:
   stage: verify
-  image: mcr.microsoft.com/playwright:v1.50.0-jammy
+  image: mcr.microsoft.com/playwright:v1.66.1-noble
   parallel: 4
   script: npx playwright test --shard=$CI_NODE_INDEX/$CI_NODE_TOTAL
   rules:

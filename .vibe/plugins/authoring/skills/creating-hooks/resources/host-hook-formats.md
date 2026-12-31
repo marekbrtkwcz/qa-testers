@@ -112,6 +112,40 @@ Test by piping a sample event: `echo '{"cwd":"/repo","tool_name":"Bash","tool_in
 - No equivalent for `PermissionRequest`, `SubagentStart`, `SubagentStop`, `PreCompact`, `SessionEnd` and similar events.
 - Codex reads hooks from its config layers, not from skills, agents or plugins.
 
+## Mistral Vibe (this project): `ai.mistral.vibe/hooks.toml`
+
+**Location.** `.vibe/plugins/<plugin>/ai.mistral.vibe/hooks.toml`, with the script under `.vibe/plugins/<plugin>/hooks/`. Hand-maintained: edit the TOML directly, there is no build step.
+
+**Config.** One `[[hooks]]` table per hook:
+
+```toml
+[[hooks]]
+name = "my-plugin-pre-tool"
+type = "pre_tool"
+match = 're:(write_file|edit)'
+command = 'node "${PLUGIN_ROOT}/hooks/check.cjs"'
+timeout = 5
+description = "What the hook does."
+```
+
+| Field | Notes |
+| --- | --- |
+| `type` | `session_start`, `pre_tool` or `post_tool`; `scripts/validate.mjs` rejects anything else. |
+| `command` | Runs under Node; `${PLUGIN_ROOT}` expands to the plugin folder, so no shell or `jq` is needed. |
+| `match` | Optional regex over tool names (`pre_tool`/`post_tool`). |
+| `timeout` | Seconds. |
+| `description` | Free text. |
+
+**Payload.** JSON on stdin; the `PLUGIN_DATA` environment variable points at the plugin's data directory.
+
+**Output.** A JSON object on stdout, exit 0 (invalid JSON, a non-object, or a non-zero exit is a hook failure). The host reads three channels (`vibe/app_server/_hook_runner.py`; response model `vibe/app_server/_connection_protocol.py:316`):
+
+- `{"hook_specific_output": {"additional_context": "…"}}` — context added for the model; a `post_tool` hook's context is appended after the tool call.
+- `{"system_message": "…"}` (top level) — a notice shown to the user (`_HookNotice`), not model context; used by this collection's `print-tool-info` hook (`hooks/print-tool-info.cjs:43`).
+- `{"decision": "deny", "reason": "…"}` — blocking (default `"allow"`): a `pre_tool` deny **skips the tool call** with an error notice, a `post_tool` deny **replaces the tool result** with the reason text. `session_start` hooks have no deny channel — they return only context and a user notice (`_host_hooks.py:_session_start_output`).
+
+**Check.** `node scripts/validate.mjs` validates every `[[hooks]]` entry and smoke-tests each script by piping sample events into it.
+
 ## Porting a hook
 
 1. Write the policy once: condition, mode, messages, fail-open rule.

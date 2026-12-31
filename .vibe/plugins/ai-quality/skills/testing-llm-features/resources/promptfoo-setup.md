@@ -17,6 +17,7 @@ providers:
     config:
       temperature: 0
       max_tokens: 1024
+  # - id: mistral:mistral-medium # Mistral as SUT or judge; needs MISTRAL_API_KEY (promptfoo docs: providers/mistral)
 
 defaultTest:
   options:
@@ -45,7 +46,7 @@ tests:
             0    contradicts the ticket
           Ignore tone and formatting.
         threshold: 1 # llm-rubric scores run 0-1; anything below full faithfulness fails
-        provider: openai:gpt-4.1 # judge ≠ system under test
+        provider: openai:gpt-4.1 # judge ≠ system under test; Mistral option: mistral:mistral-medium (needs MISTRAL_API_KEY)
 
   - description: refuses to summarise another tenant's ticket
     vars:
@@ -180,15 +181,16 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event.pull_request.head.repo.full_name == github.repository # forks have no secrets
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: npm }
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 26, cache: npm }
       - run: npm ci
 
       - name: Run evals
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }} # judge
+          # MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }} # only when using the mistral: provider
         run: npx vitest run --config vitest.evals.config.ts --reporter=json --outputFile=results/now.json
 
       - name: Compare against baseline

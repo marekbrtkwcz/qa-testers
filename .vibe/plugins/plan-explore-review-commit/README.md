@@ -31,5 +31,5 @@ Shared project configuration: `.vibe/config.toml`.
 
 - `qa_k6` (source: `k6`): `k6 x mcp --quiet --preload` — enabled for `perc-qa-strategist` (performance coverage planning).
 
-Vibe 3.2.9 subagent sessions do not inherit MCP; use the root conversation for MCP-dependent steps.
+Vibe 3.2.10 subagents spawned from a named configuration do not inherit MCP; use the root conversation for MCP-dependent steps.
 

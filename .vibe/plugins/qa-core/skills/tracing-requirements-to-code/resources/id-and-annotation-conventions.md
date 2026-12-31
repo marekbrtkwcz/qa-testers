@@ -90,7 +90,7 @@ test('rejects a card that expired last month', () => { ... });
 
 Pick one. The comment form keeps failure output clean and needs a source parser; the title form shows up in every report and needs no tooling. For most teams the title form wins on cost.
 
-Vitest 3 supports custom task metadata, which survives into the JSON reporter:
+Vitest 5 supports custom task metadata, which survives into the JSON reporter (verified on 5.1.2: `meta` appears in the JSON output):
 
 ```ts
 test('rejects a card that expired last month', { meta: { requirement: 'REQ-014' } }, () => { ... });

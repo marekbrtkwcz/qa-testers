@@ -58,5 +58,5 @@ Shared project configuration: `.vibe/config.toml`.
 
 - `qa_playwright` (source: `playwright`): `npx --yes @playwright/mcp@0.0.88 --caps vision,pdf,devtools,network,storage,config,testing --ignore-https-errors --timeout-action 30000 --timeout-navigation 180000 --timeout-settle 2000 --image-responses allow --snapshot-boxes --snapshot-mode full`
 
-Vibe 3.2.9 subagent sessions do not inherit MCP; use the root conversation for MCP-dependent steps.
+Vibe 3.2.10 subagents spawned from a named configuration do not inherit MCP; use the root conversation for MCP-dependent steps.
 

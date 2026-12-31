@@ -21,14 +21,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 } # merge base for diff-based checks
-      - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: npm }
+      - uses: actions/setup-node@v7
+        with: { node-version: 26, cache: npm }
       - run: npm ci
 ```
 
 `concurrency` cancels superseded runs - on a busy repo it is the single biggest CI cost reduction available, and it costs one block.
+
+## Pinning actions
+
+The examples tag majors (`@v7`, `@v8`, `@v6`) - current as of 2026-12-31 per the GitHub releases API (checkout v7.0.1, setup-node v7.2.0, upload-artifact v7.0.2, download-artifact v8.0.2, cache v6.1.0). Re-check the major when you copy a job; majors move.
+
+For repositories with elevated security requirements, pin each action to its full-length commit SHA and keep the version as a comment, like this collection's own `.github/workflows/validate.yml`:
+
+```yaml
+- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+```
+
+A major tag can be re-pointed; a SHA cannot.
 
 ## Layer 2 - blocking jobs
 
@@ -38,9 +50,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: npm }
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 26, cache: npm }
       - run: npm ci
       - run: npx biome lint . --error-on-warnings # not optional: without it, warnings pass
       - run: npx biome format . # check mode, exits non-zero on diffs (legacy: npx prettier --check .)
@@ -50,9 +62,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: npm }
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 26, cache: npm }
       - run: npm ci
       - run: npx tsc --noEmit
 
@@ -61,9 +73,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: npm }
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 26, cache: npm }
       - run: npm ci
       - run: npx vitest run --coverage --coverage.reporter=lcov --reporter=verbose
       - name: No skipped or focused tests
@@ -72,7 +84,7 @@ jobs:
              | grep -v 'W-[0-9]\+'; then
             echo "::error::Skipped or focused tests without a waiver id"; exit 1
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: coverage-unit, path: coverage/ }
 
   diff-coverage:
@@ -83,9 +95,9 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: coverage-unit, path: coverage }
       - name: Guard against empty diff
         run: |
@@ -105,7 +117,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 } # full history, not just the diff
       - uses: gitleaks/gitleaks-action@v2
         env: { GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} }
@@ -115,9 +127,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: npm }
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 26, cache: npm }
       - run: npm ci
       - run: npm audit --audit-level=critical # no `|| true`
 ```
@@ -138,13 +150,13 @@ The **empty-diff guard** in `diff-coverage` is the most valuable eight lines in 
       fail-fast: false
       matrix: { shard: [1, 2, 3, 4] }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: npm }
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 26, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test --shard=${{ matrix.shard }}/4
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with: { name: playwright-report-${{ matrix.shard }}, path: playwright-report/ }
 ```
@@ -157,9 +169,9 @@ evals:
   runs-on: ubuntu-latest
   timeout-minutes: 20
   steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-node@v4
-      with: { node-version: 20, cache: npm }
+    - uses: actions/checkout@v7
+    - uses: actions/setup-node@v7
+      with: { node-version: 26, cache: npm }
     - run: npm ci
     - env:
         ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -190,9 +202,9 @@ mutation:
   timeout-minutes: 40
   continue-on-error: true # soft gate: amber, not a fake green
   steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-node@v4
-      with: { node-version: 20, cache: npm }
+    - uses: actions/checkout@v7
+    - uses: actions/setup-node@v7
+      with: { node-version: 26, cache: npm }
     - run: npm ci
     - run: npx stryker run
 ```
@@ -213,14 +225,14 @@ waiver-expiry:
   runs-on: ubuntu-latest
   timeout-minutes: 5
   steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
     - run: node scripts/check-waivers.mjs # fails on an expired or unbounded waiver
 
 unregistered-suppressions:
   runs-on: ubuntu-latest
   timeout-minutes: 5
   steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with: { fetch-depth: 0 }
     - run: |
         added=$(git diff origin/${{ github.base_ref }}...HEAD -U0 \
@@ -234,7 +246,7 @@ intent-gate:
   runs-on: ubuntu-latest
   timeout-minutes: 5
   steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with: { fetch-depth: 0 }
     - run: bash scripts/check-intent.sh origin/${{ github.base_ref }}
 ```
@@ -248,7 +260,7 @@ intent-gate:
     runs-on: ubuntu-latest
     outputs: { packages: ${{ steps.detect.outputs.packages }} }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
       - id: detect
         run: |
@@ -262,7 +274,7 @@ intent-gate:
       matrix: { package: ${{ fromJson(needs.changed-packages.outputs.packages) }} }
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: npm ci
       - run: npm test --workspace=${{ matrix.package }}
 ```

@@ -79,7 +79,7 @@ Severity: Blocker (task cannot be completed with AT/keyboard) · Serious · Mode
 - Qualified name: `non-functional-testing:accessibility-expert`.
 - Capabilities: read, search, edit, execute, web, todo.
 - Do not spawn other agents.
-- Source MCP server: qa_playwright. Vibe 3.2.9 subagent sessions do not inherit MCP; perform MCP-dependent work in the root conversation and do not claim it was performed here.
+- Source MCP server: qa_playwright. Vibe 3.2.10 subagents spawned from a named configuration do not inherit MCP; perform MCP-dependent work in the root conversation and do not claim it was performed here.
 ## Source description
 
 Reviews, fixes and tests web UI code against WCAG 2.2 Level AA - semantics, ARIA, keyboard and focus, contrast, forms, dynamic content - citing the success criterion for every finding. Use when building or changing UI components, when an accessibility defect or audit finding needs a code fix, when auditing a page or flow live in a browser, or when adding automated axe checks to Playwright tests. For the audit report method and stakeholder summaries, pair with the auditing-accessibility skill; for test plans beyond accessibility, use test-planner.

@@ -158,7 +158,7 @@ Present the plan with:
 - Capabilities: read, search, edit, web.
 - Do not execute commands or start background processes.
 - Do not spawn other agents.
-- Vibe 3.2.9 subagent sessions cannot spawn further subagents; return the work to the caller instead.
+- Vibe 3.2.10 child sessions cannot spawn further subagents; return the work to the caller instead.
 
 ## Vibe handoffs
 

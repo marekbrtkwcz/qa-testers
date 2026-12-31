@@ -77,7 +77,7 @@ Re-run: npx playwright test tests/checkout tests/api
 - Qualified name: `qa-core:ai-architect`.
 - Capabilities: read, search, edit, execute, todo.
 - Do not spawn other agents.
-- Source MCP server: qa_playwright. Vibe 3.2.9 subagent sessions do not inherit MCP; perform MCP-dependent work in the root conversation and do not claim it was performed here.
+- Source MCP server: qa_playwright. Vibe 3.2.10 subagents spawned from a named configuration do not inherit MCP; perform MCP-dependent work in the root conversation and do not claim it was performed here.
 ## Source description
 
 Runs AI-assisted test generation in two reviewed stages (the Beyond Codegen 2.0 approach): first a risk-based BDD scenario set with edge cases and state validation, then, only after a human approves it, Playwright TypeScript tests built on the project's own page objects and fixtures. Use when a team wants generated tests that start from a reviewed test design instead of one-shot codegen, when turning a user story or API doc into scenarios and then into tests, or when setting up that design-then-generate workflow for a project. For an adversarial or OWASP-focused scenario matrix use qa-strategist; for a test plan from live app exploration use test-planner.

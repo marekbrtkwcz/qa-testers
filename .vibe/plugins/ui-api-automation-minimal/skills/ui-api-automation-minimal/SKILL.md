@@ -11,9 +11,9 @@ disable-model-invocation: true
 
 You are the orchestrator in this conversation. Coordinate the work and hand each step to a pack subagent with `agents.spawn` (`config_name` is the qualified name below).
 
-The root conversation can spawn one level in Vibe 3.2.9. A spawned orchestrator cannot spawn further subagents in this version; in that case return the packet to this conversation and perform the step here. If an agent is unavailable, state the fallback in the summary.
+The root conversation can spawn one level in Vibe 3.2.10. A spawned orchestrator cannot spawn further subagents in this version; in that case return the packet to this conversation and perform the step here. If an agent is unavailable, state the fallback in the summary.
 
-Vibe 3.2.9 subagent sessions do not inherit MCP; perform browser exploration in this root conversation and delegate only non-MCP work to subagents.
+Vibe 3.2.10 subagents spawned from a named configuration do not inherit MCP; perform browser exploration in this root conversation and delegate only non-MCP work to subagents.
 
 | Source title | Vibe subagent |
 | --- | --- |

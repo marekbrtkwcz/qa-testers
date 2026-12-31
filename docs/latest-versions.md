@@ -1,7 +1,7 @@
 # Latest Library Versions — grudzień 2026
 
 Referencja najnowszych stabilnych wersji kluczowych bibliotek i narzędzi JS/TS.
-Aktualizacja: 2026-12-30. Źródło: npm registry, GitHub releases.
+Aktualizacja: 2026-12-31. Źródło: npm registry, GitHub releases.
 
 > Zasada projektu: w `.vibe/config.toml` pinujemy dokładne wersje (bez `^`, bez `@latest`). Ta tabela pokazuje co jest aktualne — zanim zrobisz bump, uruchom `node scripts/validate.mjs`.
 
@@ -30,7 +30,7 @@ Aktualizacja: 2026-12-30. Źródło: npm registry, GitHub releases.
 
 | Narzędzie | Najnowsza | Uwagi |
 |---|---|---|
-| **Playwright** (`@playwright/test`) | **1.65.2** | E2E + API testing. |
+| **Playwright** (`@playwright/test`) | **1.66.1** | E2E + API testing. Docker image: `mcr.microsoft.com/playwright:v1.66.1-noble`. |
 | **@playwright/mcp** | **0.0.88** | Zpinowane w `.vibe/config.toml` — już najnowsze. |
 | Vitest | 5.1.2 | Unit/integration test runner. |
 | Jest | 30.5.2 | |

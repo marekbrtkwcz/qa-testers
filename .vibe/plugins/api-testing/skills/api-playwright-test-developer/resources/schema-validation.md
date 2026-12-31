@@ -6,9 +6,11 @@ Use when status + body-field assertions are not enough and responses must be val
 
 ```ts
 import Ajv from 'ajv';
+import addFormats from 'ajv-formats';
 import { test, expect } from '@playwright/test';
 
 const ajv = new Ajv({ allErrors: true });
+addFormats(ajv); // format keywords (email, uri, …) are not built in since Ajv v7 — they live in ajv-formats
 
 const userSchema = {
   type: 'object',
@@ -32,6 +34,8 @@ test('GET /users/:id matches the user schema', async ({ request }) => {
   expect(valid).toBe(true);
 });
 ```
+
+Install both packages: `npm i -D ajv ajv-formats`. Without `addFormats(ajv)` the schema above does not validate e-mail at all: Ajv 8 in its default strict mode throws at compile time (`unknown format "email" ignored in schema at path …`), and with strict mode relaxed it silently skips the format — a false pass. Verified on ajv 8.21.0 + ajv-formats 3.0.1.
 
 Keep schemas in `helpers/schema-validators.ts` (see the folder layout in the SKILL.md) and compile them once at module level, not per test.
 

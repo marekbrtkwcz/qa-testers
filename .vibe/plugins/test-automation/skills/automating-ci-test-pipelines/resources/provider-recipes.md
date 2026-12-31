@@ -1,6 +1,6 @@
 # Provider Recipes
 
-Working shapes for sharded Playwright runs with one merged report. Pin action versions and images in your repository; the major versions here are the ones current when this was written, so check them before copying.
+Working shapes for sharded Playwright runs with one merged report. Pin action versions and images in your repository; the major versions here were verified current on 2026-12-31 against the GitHub releases API (checkout v7, setup-node v7, upload-artifact v7, download-artifact v8, cache v6) and the npm registry (Playwright 1.66.1), so check them before copying.
 
 ## GitHub Actions
 
@@ -30,8 +30,8 @@ jobs:
         shardIndex: [1, 2, 3, 4]
         shardTotal: [4]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -43,7 +43,7 @@ jobs:
 
       - name: Cache browsers
         id: browser-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ steps.pw.outputs.version }}
@@ -61,7 +61,7 @@ jobs:
 
       - name: Upload blob report
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: blob-report-${{ matrix.shardIndex }}
           path: blob-report/
@@ -69,7 +69,7 @@ jobs:
 
       - name: Upload failure artifacts
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-results-${{ matrix.shardIndex }}
           path: test-results/
@@ -80,14 +80,14 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: all-blob-reports
           pattern: blob-report-*
@@ -97,7 +97,7 @@ jobs:
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: results.json
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: |
@@ -119,11 +119,11 @@ Notes:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version-file: .nvmrc, cache: npm }
       - run: npm ci && npm run build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: app-build, path: dist/, retention-days: 1 }
   # test: needs: build, then download-artifact app-build and start it in webServer
 ```
@@ -144,7 +144,7 @@ On GitHub, a required check whose workflow is skipped by a path filter stays pen
 
 ```yaml
 e2e:
-  image: mcr.microsoft.com/playwright:v1.56.0-noble   # match the version in package.json
+  image: mcr.microsoft.com/playwright:v1.66.1-noble   # match the version in package.json
   stage: test
   parallel: 4
   variables:
@@ -162,7 +162,7 @@ e2e:
     paths: [blob-report/, test-results/]
 
 merge-reports:
-  image: mcr.microsoft.com/playwright:v1.56.0-noble
+  image: mcr.microsoft.com/playwright:v1.66.1-noble
   stage: report
   needs: [e2e]
   when: always

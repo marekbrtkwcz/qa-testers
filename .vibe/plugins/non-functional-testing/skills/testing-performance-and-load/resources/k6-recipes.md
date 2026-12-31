@@ -196,7 +196,7 @@ export const options = {
         env:
           BASE_URL: ${{ env.STAGING_URL }}
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: perf-summary

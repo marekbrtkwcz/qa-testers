@@ -99,18 +99,18 @@ Report the result. An undocumented field is either a spec gap or an accidental d
 
 ## zod, when the client already has types
 
-If the consumer validates with zod at runtime, reuse the same schemas in tests. One definition, two uses.
+If the consumer validates with zod at runtime, reuse the same schemas in tests. One definition, two uses. On Zod 4 use the top-level format APIs — `z.uuid()`, `z.iso.datetime()`; the chainable `z.string().uuid()` / `z.string().datetime()` forms are marked `@deprecated` in zod 4.6.7 ("Use `z.uuid()` instead" / "Use `z.iso.datetime()` instead"), although they still parse at runtime.
 
 ```ts
 // src/api/schemas.ts
 import { z } from 'zod';
 
 export const Product = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   name: z.string().min(1).max(255),
   price: z.number().int().nonnegative(),
   category: z.enum(['books', 'electronics', 'other']),
-  discontinuedAt: z.string().datetime().nullable(),
+  discontinuedAt: z.iso.datetime().nullable(),
 });
 
 export const ProductList = z.object({

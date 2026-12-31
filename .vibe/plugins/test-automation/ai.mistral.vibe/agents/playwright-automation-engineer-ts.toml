@@ -59,7 +59,7 @@ Open issues: <fixme'd bugs, assumptions, questions>
 - Qualified name: `test-automation:playwright-automation-engineer-ts`.
 - Capabilities: read, search, edit, execute, todo.
 - Do not spawn other agents.
-- Source MCP server: qa_playwright. Vibe 3.2.9 subagent sessions do not inherit MCP; perform MCP-dependent work in the root conversation and do not claim it was performed here.
+- Source MCP server: qa_playwright. Vibe 3.2.10 subagents spawned from a named configuration do not inherit MCP; perform MCP-dependent work in the root conversation and do not claim it was performed here.
 ## Source description
 
 Writes, extends and debugs individual Playwright Test specs in TypeScript within an existing setup - explores the live app, picks user-facing locators, uses web-first assertions, runs the test and proves it stable. Use for day-to-day E2E or component test work - a new scenario, a missing assertion, a broken locator - when playwright.config.ts, fixtures and auth already exist. For setting up or restructuring the suite itself (config, auth setup project, fixtures, page objects, CI sharding), use playwright-automation-engineer-ts-detailed.

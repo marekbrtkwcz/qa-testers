@@ -138,7 +138,7 @@ Without this, a CI failure gives you a percentage and no picture.
 
       - name: Upload diffs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: visual-diffs-${{ github.run_attempt }}
           path: |
@@ -153,7 +153,7 @@ Run the whole job in the same container as baseline generation:
 
 ```yaml
     container:
-      image: mcr.microsoft.com/playwright:v1.56.0-noble
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
 ```
 
 ## Regenerating baselines from CI
@@ -172,9 +172,9 @@ jobs:
   update:
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/playwright:v1.56.0-noble
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: npm ci
       - run: npx playwright test --grep "${{ inputs.grep }}" --update-snapshots
       - uses: peter-evans/create-pull-request@v6

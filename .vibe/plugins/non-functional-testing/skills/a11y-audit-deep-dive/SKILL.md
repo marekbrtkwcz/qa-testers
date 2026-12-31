@@ -12,7 +12,7 @@ disable-model-invocation: true
 Start the subagent `non-functional-testing:accessibility-expert` with `agents.spawn`: set `config_name` to that qualified name and put the task in `message`.
 If the agent is unavailable or nested delegation is blocked, do the task yourself following the steps below and say so.
 
-Vibe 3.2.9 subagent sessions do not inherit MCP; perform MCP-dependent steps in this root conversation and do not claim subagent browser/API exploration.
+Vibe 3.2.10 subagents spawned from a named configuration do not inherit MCP; perform MCP-dependent steps in this root conversation and do not claim subagent browser/API exploration.
 
 # Task
 

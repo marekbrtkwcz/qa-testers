@@ -21,6 +21,9 @@ A plugin is a folder of agent assets with a manifest; a marketplace is a file th
 | `.vibe/plugins/<name>/ai.mistral.vibe/agents/<agent>.toml` | A subagent the plugin ships (`creating-custom-agents`) |
 | `.vibe/plugins/<name>/ai.mistral.vibe/hooks.toml` + `hooks/` | Hooks the plugin registers (`creating-hooks`) |
 | `.vibe/plugins/<name>/ai.mistral.vibe/knowledge/<topic>/` | Knowledge the plugin ships |
+| `.vibe/plugins/<name>/rules/<rule>.md` | Documentation only — the Vibe host does not load `rules/` |
+
+**Host limits (Vibe 3.2.10).** The host loads and validates each `ai.mistral.vibe/knowledge/<topic>/KNOWLEDGE.md`: frontmatter `name` must equal the folder name and match `^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$` (max 64 chars), `description` 5–300 chars, `display_name` ≤ 100 chars, `icon` ≤ 16 chars, at most 100 knowledge folders per plugin, and each `KNOWLEDGE.md` at most 256 KiB; an invalid folder is skipped at load with `plugin.knowledge.invalid` / `plugin.knowledge.limit_exceeded`. The `plugin.json` `description` has no host length limit. `rules/` directories are not loaded by the host at all — pure documentation. `node scripts/validate.mjs` mirrors every one of these limits, so CI fails before the host does.
 
 Every skill, command and agent belongs to exactly one plugin. Then run `node scripts/validate.mjs` from the project root and fix every error. What a plugin folder contains is described in [`resources/plugin-manifest.template.md`](resources/plugin-manifest.template.md).
 

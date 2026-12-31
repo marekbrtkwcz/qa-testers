@@ -116,6 +116,6 @@ Search strategy: Search for "X implementation", grep for "*.service.ts", search 
 - Do not create, modify or delete files; report the required change instead.
 - Do not execute commands or start background processes.
 - Do not spawn other agents.
-- Vibe 3.2.9 subagent sessions cannot spawn further subagents; return the work to the caller instead.
+- Vibe 3.2.10 child sessions cannot spawn further subagents; return the work to the caller instead.
 '''
 enabled_tools = ["skill*", "ask_user_question", "read_file", "file_system.read_file", "grep", "search", "file_system.grep", "file_system.search"]

@@ -16,8 +16,10 @@ All three hosts have repository-wide instructions. Copilot and Claude Code also 
 
 | Writing for | Source | Scope | Check |
 | --- | --- | --- | --- |
-| **This project** | Repository-wide guidance in the root `AGENTS.md` (this Vibe-only project has no scoped-rule source files and no build) | Plain Markdown; Vibe reads `AGENTS.md` automatically | Edit the file directly; `node scripts/validate.mjs` |
+| **This project** | Repository-wide guidance in the root `AGENTS.md`; plugin rules in `.vibe/plugins/<plugin>/rules/*.md` (qa-core ships 8) | Plain Markdown; Vibe reads the root `AGENTS.md` automatically but does **not** load `rules/` | Edit the file directly; `node scripts/validate.mjs` |
 | **A user's project** | The host's files, see [Per-host summary](#per-host-summary) | The host's mechanism | Edit a matching file and confirm the rule was applied |
+
+**Vibe host note (3.2.10).** The host auto-loads only the root `AGENTS.md`. Plugin `rules/*.md` files are **not loaded by the host** — they are documentation; qa-core keeps derived copies in `ai.mistral.vibe/knowledge/<name>/KNOWLEDGE.md`, which the host does load and validate (frontmatter `name` ≤ 64 chars, matching `^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$` and equal to the folder name; `description` 5–300 chars; `display_name` ≤ 100; `icon` ≤ 16; file ≤ 256 KiB). Enforcement that must not depend on the model belongs in hooks (`creating-hooks`) or `scripts/validate.mjs`.
 
 ## What makes a good rule
 

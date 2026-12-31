@@ -32,6 +32,7 @@ Choose an agent when the work needs at least one of: a separate context (so a lo
 
 - **One role, one output.** If the description needs "and also", it is two agents.
 - **The description routes.** It is how the main agent decides to delegate: what the agent does, `Use when …`, and which neighbour to use instead.
+- **Host limit on `description` (Vibe 3.2.10).** In this project's `agents/*.toml` the host caps `description` at **300 characters** and refuses to load a longer agent (`plugin.agent.invalid` / `plugin.agent.limit_exceeded`, `vibe/core/plugins/_native.py`); `node scripts/validate.mjs` fails first (`AGENT_DESCRIPTION_MAX = 300`). Keep the routing sentence tight — detail belongs in `instructions`.
 - **Fewest tools.** A reviewer that never edits gets no edit tool. No tool list usually means *all* tools, which is rarely what you want.
 - **Agent is WHO, skill is HOW.** Keep long procedures in a skill and tell the agent to use it by name; the agent file holds role, scope, rules and the output contract.
 - **Stop conditions.** Cap retries, and say when to stop and report instead of improvising (blocked, out of scope, missing input).

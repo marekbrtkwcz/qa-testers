@@ -17,6 +17,8 @@ enabled_tools = ["read_file", "grep", "search"]
 
 Edit this file directly and run `node scripts/validate.mjs`; there is no build step and no per-host copy.
 
+**Host limit (Vibe 3.2.10):** `description` is capped at 300 characters — the host refuses to load a longer agent (`plugin.agent.invalid`, `vibe/core/plugins/_native.py`) and `scripts/validate.mjs` enforces the same limit first. The example above is 227 characters.
+
 ## GitHub Copilot: `.github/agents/<name>.agent.md`
 
 ```markdown

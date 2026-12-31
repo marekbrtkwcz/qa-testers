@@ -123,6 +123,6 @@ export default function (): void {
 - Qualified name: `non-functional-testing:performance-engineer`.
 - Capabilities: read, search, edit, execute, web, todo.
 - Do not spawn other agents.
-- Source MCP server: qa_k6. Vibe 3.2.9 subagent sessions do not inherit MCP; perform MCP-dependent work in the root conversation and do not claim it was performed here.
+- Source MCP server: qa_k6. Vibe 3.2.10 subagents spawned from a named configuration do not inherit MCP; perform MCP-dependent work in the root conversation and do not claim it was performed here.
 '''
 enabled_tools = ["skill*", "ask_user_question", "read_file", "file_system.read_file", "grep", "search", "file_system.grep", "file_system.search", "write_file", "file_system.write_file", "edit", "file_system.edit", "bash", "git_bash", "powershell", "file_system.bash", "process_*", "process.*", "web_search", "web_fetch", "todo", "todo_*", "qa_k6_*", "mcp_qa_k6.*", "qa_k6.*"]

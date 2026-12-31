@@ -4,11 +4,11 @@ Each category mapped to checks a tester can run, with the point at which to hand
 
 Every check below assumes the authorization gate in `scope-and-authorization-gate.md` is complete.
 
-The headings use the OWASP Top 10:2021 numbering. The 2025 edition reorders the list, folds SSRF into broken access control, widens outdated components into software supply chain failures, and adds mishandling of exceptional conditions. The checks still apply; when a report cites a category, name the edition (`A01:2021`) so the reference cannot be misread, and check owasp.org/Top10 for the current list.
+The headings use the OWASP Top 10:2025 numbering, with the 2021 edition noted in parentheses where the category moved. The 2025 edition reorders the list, folds SSRF (2021: A10) into broken access control, widens vulnerable and outdated components (2021: A06) into software supply chain failures, and adds A10:2025 mishandling of exceptional conditions. The checks still apply; when a report cites a category, name the edition (`A01:2025`) so the reference cannot be misread, and check owasp.org/Top10 for the current list.
 
 ---
 
-## A01 Broken access control
+## A01:2025 Broken Access Control (2021: A01; absorbs 2021: A10 SSRF)
 
 The most common serious defect class, and the most testable by ordinary thoroughness.
 
@@ -16,9 +16,54 @@ The most common serious defect class, and the most testable by ordinary thorough
 
 **Stop at**: one demonstration per finding. Reading a single record you should not see proves it; enumerating the table does not add evidence and does add harm.
 
+### SSRF, folded in from 2021: A10
+
+**Checks a tester can run**
+
+- any feature that fetches a URL the user supplies: webhooks, image imports, PDF generation, link previews, avatar-by-URL
+- observe whether internal addresses are rejected: `http://localhost`, `http://169.254.169.254/`, `http://10.0.0.1`
+- redirect following, when the supplied URL redirects to an internal address
+
+**Stop at** observing that an internal address is accepted. Do not pursue what it returns. Report it.
+
 ---
 
-## A02 Cryptographic failures
+## A02:2025 Security Misconfiguration (2021: A05)
+
+**Checks a tester can run**
+
+- default credentials on any admin interface
+- directory listing enabled
+- reachable files that should not be: `.git/`, `.env`, `backup.sql`, `*.bak`, source maps
+- verbose errors in a non-development environment
+- security headers present: `Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options` or a CSP `frame-ancestors`
+- CORS policy: does `Access-Control-Allow-Origin` reflect an arbitrary origin
+- HTTP methods enabled that should not be: `TRACE`, `PUT` on static paths
+
+```bash
+curl -sI https://app.example.com | grep -iE 'content-security|strict-transport|x-content-type|referrer'
+curl -sI -H "Origin: https://evil.example" https://api.example.com/api/orders | grep -i access-control
+```
+
+---
+
+## A03:2025 Software Supply Chain Failures (2021: A06, widened)
+
+The 2025 edition widens "vulnerable and outdated components" into supply chain failures: not only known-vulnerable versions, but unpinned or mutable dependencies and build integrity (see A08:2025 for the integrity side).
+
+**Checks a tester can run**
+
+- `npm audit` and the equivalent for other ecosystems
+- dependency scanning in CI, with someone acting on the output
+- version strings disclosed in headers or error pages
+- known-vulnerable versions of anything the response advertises
+- dependencies pulled from mutable sources (`latest`, floating tags) in CI configuration
+
+This one belongs in the pipeline rather than in a manual session, run on every build with someone acting on the output.
+
+---
+
+## A04:2025 Cryptographic Failures (2021: A02)
 
 **Checks a tester can run**
 
@@ -34,7 +79,7 @@ The most common serious defect class, and the most testable by ordinary thorough
 
 ---
 
-## A03 Injection
+## A05:2025 Injection (2021: A03)
 
 **Checks a tester can run**
 
@@ -57,7 +102,7 @@ What you are looking for is a **response that indicates the input was interprete
 
 ---
 
-## A04 Insecure design
+## A06:2025 Insecure Design (2021: A04)
 
 **Checks a tester can run**
 
@@ -76,39 +121,7 @@ Business logic flaws are among the most valuable findings a tester produces, bec
 
 ---
 
-## A05 Security misconfiguration
-
-**Checks a tester can run**
-
-- default credentials on any admin interface
-- directory listing enabled
-- reachable files that should not be: `.git/`, `.env`, `backup.sql`, `*.bak`, source maps
-- verbose errors in a non-development environment
-- security headers present: `Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options` or a CSP `frame-ancestors`
-- CORS policy: does `Access-Control-Allow-Origin` reflect an arbitrary origin
-- HTTP methods enabled that should not be: `TRACE`, `PUT` on static paths
-
-```bash
-curl -sI https://app.example.com | grep -iE 'content-security|strict-transport|x-content-type|referrer'
-curl -sI -H "Origin: https://evil.example" https://api.example.com/api/orders | grep -i access-control
-```
-
----
-
-## A06 Vulnerable and outdated components
-
-**Checks a tester can run**
-
-- `npm audit` and the equivalent for other ecosystems
-- dependency scanning in CI, with someone acting on the output
-- version strings disclosed in headers or error pages
-- known-vulnerable versions of anything the response advertises
-
-This one belongs in the pipeline rather than in a manual session, run on every build with someone acting on the output.
-
----
-
-## A07 Identification and authentication failures
+## A07:2025 Authentication Failures (2021: A07)
 
 **Checks a tester can run**
 
@@ -133,7 +146,7 @@ That three-step check finds a real defect surprisingly often, because logout is 
 
 ---
 
-## A08 Software and data integrity failures
+## A08:2025 Software or Data Integrity Failures (2021: A08)
 
 **Checks a tester can run**
 
@@ -146,7 +159,7 @@ That three-step check finds a real defect surprisingly often, because logout is 
 
 ---
 
-## A09 Security logging and monitoring failures
+## A09:2025 Security Logging and Alerting Failures (2021: A09)
 
 **Checks a tester can run**
 
@@ -160,15 +173,19 @@ The inverse of the usual concern: too little logging leaves attacks invisible, t
 
 ---
 
-## A10 Server-side request forgery
+## A10:2025 Mishandling of Exceptional Conditions (new in 2025; no 2021 equivalent)
+
+New category in the 2025 edition: what the system does when something goes wrong - error paths that fail open, leak internals, or leave state inconsistent.
 
 **Checks a tester can run**
 
-- any feature that fetches a URL the user supplies: webhooks, image imports, PDF generation, link previews, avatar-by-URL
-- observe whether internal addresses are rejected: `http://localhost`, `http://169.254.169.254/`, `http://10.0.0.1`
-- redirect following, when the supplied URL redirects to an internal address
+- trigger a server error with ordinary malformed input and observe the response: stack trace, SQL fragment, internal path, or a generic message
+- fail-open paths: when a validation or permission check errors out, does the request still proceed (a failed check that defaults to allow)?
+- dependency failure in a permitted staging window: stop a backing service and check the app fails closed - no partial write, no skipped validation step
+- retry and timeout behaviour: does a retried request duplicate a side effect (payment, email, single-use redemption)?
+- half-completed multi-step flows: cancel mid-flow, resume, and check for inconsistent state
 
-**Stop at** observing that an internal address is accepted. Do not pursue what it returns. Report it.
+**Stop at**: observing the failure mode and reporting it. Do not craft resource-exhaustion conditions - denial of service is out of scope (see below).
 
 ---
 

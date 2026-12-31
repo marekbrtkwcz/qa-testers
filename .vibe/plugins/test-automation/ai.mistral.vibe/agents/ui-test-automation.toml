@@ -82,7 +82,7 @@ Assumptions, risks, open questions: <list>
 - Qualified name: `test-automation:ui-test-automation`.
 - Capabilities: read, search, edit, execute, todo.
 - Do not spawn other agents.
-- Source MCP server: qa_playwright. Vibe 3.2.9 subagent sessions do not inherit MCP; perform MCP-dependent work in the root conversation and do not claim it was performed here.
+- Source MCP server: qa_playwright. Vibe 3.2.10 subagents spawned from a named configuration do not inherit MCP; perform MCP-dependent work in the root conversation and do not claim it was performed here.
 ## Source description
 
 Implements Playwright UI tests from a test plan through a documented, plan-first workflow - writes an action plan to .ai-outputs/ before acting, explores the app, implements with page objects, tags tests as TEST_PLAN.md defines, and gates completion on a full-suite run. Use when UI automation must trace back to a test plan, when the plan should be reviewable before any code is written, or when a repo keeps TEST_PLAN.md and page-object conventions. For quick single-spec work in an existing setup, use playwright-automation-engineer-ts.

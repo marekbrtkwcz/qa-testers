@@ -64,7 +64,7 @@ Every agent returns exactly this structure:
 - Qualified name: `ui-api-automation-minimal:uiapi-min-orchestrator`.
 - Capabilities: read, search, edit, agent.
 - Do not execute commands or start background processes.
-- Vibe 3.2.9 subagent sessions cannot spawn further subagents; return the work to the caller instead.
+- Vibe 3.2.10 child sessions cannot spawn further subagents; return the work to the caller instead.
 
 ## Vibe handoffs
 

@@ -15,7 +15,7 @@ Save to `.qa/quality-contract.md`. Keep the four sections and their order - gate
 | -------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | Profile  | `standard`                                              | External users, payment data, rollback takes ~15 min. No regulatory exposure.          |
 | Maturity | `walk`                                                  | CI blocks on lint, typecheck and unit tests; no diff coverage yet; flake rate unknown. |
-| Stack    | TypeScript, Node 20, Vitest, Playwright, GitHub Actions | from `package.json`, `.github/workflows/ci.yml`                                        |
+| Stack    | TypeScript, Node 26, Vitest, Playwright, GitHub Actions | from `package.json`, `.github/workflows/ci.yml`                                        |
 
 **Surfaces present:** `http-api` (Fastify routes in `src/routes/`), `web-ui` (React app in `apps/web/`), `wire-schema` (`openapi.yaml`)
 **Surfaces confidently absent:** `ai-llm` (no model SDK, no prompt files), `cli` (no `bin` entry)
