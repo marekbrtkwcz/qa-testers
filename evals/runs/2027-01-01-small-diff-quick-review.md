@@ -2,7 +2,7 @@
 
 Case: `collide-small-diff-quick-review` (risk: medium). Trials: 3 per condition.
 Model: `mistral-large-4-0`, thinking `high`, mistral-vibe 3.2.10.
-Source and runner: commit `b03f659`, `evals/pilot.py --real`.
+Source and runner: commit `883f7bf` (`b03f659` before the rebase merge, same tree), `evals/pilot.py --real`.
 Cost: $0.1118, 480,597 tokens (baseline $0.0519, candidate $0.0599). All six sessions finished.
 Responses: `2027-01-01-small-diff-quick-review-responses.md`.
 Scored by: Claude Opus 5.6, one pass, no human spot-check.
