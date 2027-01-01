@@ -27,13 +27,16 @@ diff-friendly way and filtered with ordinary tools.
   that static description overlap cannot see — the validator reports zero trigger
   advisories for this cluster.
 
-## Status: prepared, not yet executed
+## Status: one of 14 cases executed
 
-No run records exist yet. Running a suite requires fresh host sessions — skill
+`collide-small-diff-quick-review` ran on 2027-01-01; the record is
+`evals/runs/2027-01-01-small-diff-quick-review.md`. The other 13 cases are prepared but not
+executed. Running a suite requires fresh host sessions — skill
 selection happens at session start, so it cannot be driven from inside a running
 session. For each case: run the prompt with the asset absent (baseline) and
 present (candidate), at least 3 trials per case, score blind against the
-criteria, and record model, version and trial outputs next to the case file.
+criteria, and record model, version, scores and trial outputs in
+`evals/runs/`.
 The full protocol is in `.vibe/plugins/ai-quality/skills/testing-agent-skills/SKILL.md`
 (phases 2-5) with the case format in its `resources/case-file-schema.md`.
 
@@ -41,7 +44,7 @@ Preparation assets for `collide-small-diff-quick-review` are documented in
 `evals/PILOT.md`: a fixture, corrected goal and verdict, the source-tree
 `evals/plugin_snapshot.py` utility, and the `evals/pilot.py` runner. By default the
 runner only checks the setup against an offline stub (`evals/pilot_stub.py`); paid
-sessions need `--real` and explicit budgets. No behavioural run records exist.
+sessions need `--real` and explicit budgets.
 
 Prompts are written in Polish, matching how this collection's user actually
 types; each case's `notes` carries an English gloss. Because unslop-tests and

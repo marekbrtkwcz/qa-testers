@@ -36,7 +36,9 @@ qa-testers/
 ├── docs/
 │   └── skills-index.md                 # Table of all 103 skills, generated from skill frontmatter
 ├── evals/
-│   ├── activation-collisions.cases.jsonl  # Skill-eval collision cases (JSONL; prepared, not yet executed)
+│   ├── activation-collisions.cases.jsonl  # Skill-eval collision cases (JSONL; 1 of 14 executed)
+│   ├── pilot.py                          # Pilot runner: offline check by default, paid sessions with --real
+│   ├── runs/                             # Records of executed eval runs
 │   └── README.md                         # Suite convention and run protocol
 ├── scripts/
 │   ├── audit-skips.mjs                 # Deterministic silent-skip & waiver-expiry scanner (markdown/JSON)
