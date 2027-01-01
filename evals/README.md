@@ -27,11 +27,14 @@ diff-friendly way and filtered with ordinary tools.
   that static description overlap cannot see — the validator reports zero trigger
   advisories for this cluster.
 
-## Status: one of 14 cases executed
+## Status: one of 14 cases executed (4 of 14 with fixtures)
 
 `collide-small-diff-quick-review` ran on 2027-01-01; the record is
-`evals/runs/2027-01-01-small-diff-quick-review.md`. The other 13 cases are prepared but not
-executed. Running a suite requires fresh host sessions — skill
+`evals/runs/2027-01-01-small-diff-quick-review.md`. Three additional cases now have
+concrete non-trivial fixtures in `evals/fixtures/` (`security-diff-review.diff`,
+`openapi-orders-v1.yaml` + `openapi-orders-v2.yaml`, and `sloppy-discount.test.ts`),
+prepared for future runs. The remaining 13 cases are not yet executed. Running a suite
+requires fresh host sessions — skill
 selection happens at session start, so it cannot be driven from inside a running
 session. For each case: run the prompt with the asset absent (baseline) and
 present (candidate), at least 3 trials per case, score blind against the

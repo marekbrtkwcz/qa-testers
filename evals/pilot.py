@@ -26,6 +26,7 @@ import signal
 import subprocess
 import sys
 import tarfile
+import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -373,11 +374,25 @@ def parse_args() -> argparse.Namespace:
     return args
 
 
+def lock_path() -> Path:
+    uid = os.getuid()
+    candidates = []
+    if xdg := os.environ.get("XDG_RUNTIME_DIR"):
+        candidates.append(Path(xdg))
+    candidates.append(Path(f"/run/user/{uid}"))
+    candidates.append(Path(tempfile.gettempdir()))
+    for directory in candidates:
+        if directory.is_dir():
+            return directory / f"qa-testers-pilot-{uid}.lock"
+    raise PilotError("no writable runtime directory found for lock file")
+
+
 def main() -> int:
     args = parse_args()
     run_dir = args.run_dir.resolve()
     require(not run_dir.is_relative_to(REPO), "RUN_DIR must be outside the repository")
-    lock = open(Path(f"/run/user/{os.getuid()}") / "qa-testers-pilot.lock", "w")
+    flags = os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0)
+    lock = os.fdopen(os.open(lock_path(), flags, 0o600), "w")
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:

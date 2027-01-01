@@ -1,0 +1,68 @@
+openapi: 3.1.0
+info:
+  title: Orders API
+  version: 2.0.0
+paths:
+  /orders:
+    post:
+      operationId: createOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [customerId, items, currency]
+              properties:
+                customerId:
+                  type: string
+                currency:
+                  type: string
+                  enum: [USD, EUR, PLN]
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [sku, qty]
+                    properties:
+                      sku: { type: string }
+                      qty: { type: integer, minimum: 1 }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+  /orders/{id}:
+    get:
+      operationId: getOrder
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+components:
+  schemas:
+    Order:
+      type: object
+      required: [id, totalAmount, status]
+      properties:
+        id:
+          type: string
+        totalAmount:
+          type: string
+          pattern: '^\d+\.\d{2}$'
+        status:
+          type: string
+          enum: [pending, paid, canceled]
+        notes:
+          type: string

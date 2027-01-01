@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Secret scan on every commit. gitleaks is the enforcement layer for commits
-# (CI also runs `gitleaks detect` on the full history); the Vibe secret-guard
+# (CI also runs `gitleaks git` on the full history); the Vibe secret-guard
 # pre_tool hook is the earlier, in-session warning. Fail-open with a loud note when
 # gitleaks is not installed — a missing binary must not block commits, CI still
 # catches leaks. Enable once per clone: git config core.hooksPath .githooks
 if command -v gitleaks >/dev/null 2>&1; then
-  exec gitleaks protect --staged --redact --no-banner
+  exec gitleaks git --staged --redact --no-banner
 fi
-echo "pre-commit: gitleaks not found on PATH — install it (see README.md, 'Secret scanning') and re-run; CI runs gitleaks detect regardless" >&2
+echo "pre-commit: gitleaks not found on PATH — install it (see README.md, 'Secret scanning') and re-run; CI runs gitleaks git regardless" >&2
 exit 0
