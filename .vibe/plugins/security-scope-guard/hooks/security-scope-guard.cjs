@@ -20,7 +20,6 @@ const path = require('path');
 
 const URL_RE = /\b(?:https?|wss?):\/\/([^\s/"'<>`]+)/gi;
 const WRITE_TOOL_RE = /(^|[._])(write_file|edit)$|file_system[._](write_file|edit)/i;
-const AUTHORIZED_TARGETS_RE = /(?:^|\/)\.qa\/authorized-targets\.json$/i;
 
 // The authorization file as a shell word: bare, quoted, or behind a path prefix.
 const TARGETS_TAIL = String.raw`\.qa/authorized-targets\.json(?![\w.-])["']?`;
@@ -38,7 +37,7 @@ const SHELL_WRITE_RES = [
 function isAlwaysAllowedHost(hostname) {
   const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
   if (['localhost', '127.0.0.1', '::1', '0.0.0.0'].includes(host)) return true;
-  if (host.endsWith('.local') || host.endsWith('.internal') || host.endsWith('.localhost')) return true;
+  if (host.endsWith('.localhost')) return true;
   return false;
 }
 
@@ -95,6 +94,21 @@ function deny(reason) {
   process.exit(0);
 }
 
+function isAuthorizedTargetsPath(file, cwd) {
+  if (!file) return false;
+  const expected = path.join(cwd, '.qa', 'authorized-targets.json');
+  const candidate = path.resolve(cwd, file);
+  const samePath = process.platform === 'win32'
+    ? candidate.toLowerCase() === expected.toLowerCase()
+    : candidate === expected;
+  if (samePath) return true;
+  try {
+    return fs.realpathSync(candidate) === fs.realpathSync(expected);
+  } catch {
+    return false;
+  }
+}
+
 let payload = {};
 try {
   payload = JSON.parse(fs.readFileSync(0, 'utf8'));
@@ -104,11 +118,12 @@ try {
 
 const toolName = String(payload.tool_name || '');
 const toolInput = payload.tool_input || {};
+const cwd = payload.cwd || process.cwd();
 
 // Job 1: the authorization file itself is user-maintained; agents may not write it.
 if (WRITE_TOOL_RE.test(toolName)) {
   const file = String(toolInput.file_path || toolInput.path || '');
-  if (AUTHORIZED_TARGETS_RE.test(file.replace(/\\/g, '/'))) {
+  if (isAuthorizedTargetsPath(file, cwd)) {
     deny('security-scope-guard: writing .qa/authorized-targets.json is not allowed — an agent must not self-authorize targets. Ask the user to add or update the entry; the user maintains this file.');
   }
   // Ordinary file writes are not host-checked (see header comment).
@@ -126,7 +141,6 @@ const texts = collectStrings(toolInput);
 const hosts = extractHosts(texts).filter((h) => !isAlwaysAllowedHost(h));
 if (!hosts.length) process.exit(0);
 
-const cwd = payload.cwd || process.cwd();
 const todayIso = process.env.SECURITY_SCOPE_GUARD_TODAY || new Date().toISOString().slice(0, 10);
 const { targets } = loadAuthorizedTargets(cwd);
 

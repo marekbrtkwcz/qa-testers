@@ -19,6 +19,10 @@ This directory is a native project plugin discovered from `.vibe/plugins/` when 
 - `plan-explore-review-commit:perc-researcher` — Researches a subsystem in depth and returns its conventions, key files, patterns, prior art and risks as structured findings, without planning or coding. Use after exploration…
 - `plan-explore-review-commit:perc-security-auditor` — Reviews a change for security risk with a light threat model, OWASP mapping and concrete mitigations; never edits. Use as a quality gate when a phase touches auth, input…
 
+## Guides
+
+- [Plan-explore-review-commit guide](GUIDE.md) — phase gates, roles and delivery workflow.
+
 ## Knowledge
 
 - `plan-explore-review-commit:plan-explore-review-commit-guide` (documentation; no automatic path scope)

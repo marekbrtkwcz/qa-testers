@@ -44,6 +44,7 @@ function checkRepoScripts() {
         'test.skip("a", () => {});',
         '// waiver: 2024-01-01 @qa expired',
         'test.skip("b", () => {});',
+        'test.describe.fixme("known defect", () => {});',
         'page.waitForTimeout(100);',
       ].join('\n'));
       const jsonRun = spawnSync(process.execPath, [auditScript, dir, '--format', 'json'], { encoding: 'utf8', timeout: 10000 });
@@ -54,8 +55,8 @@ function checkRepoScripts() {
       }
       try {
         const parsed = JSON.parse(jsonRun.stdout);
-        assert.equal(parsed.summary.total, 3);
-        assert.equal(parsed.summary.unwaived, 1);
+        assert.equal(parsed.summary.total, 4);
+        assert.equal(parsed.summary.unwaived, 2);
         assert.equal(parsed.summary.waivedActive, 1);
         assert.equal(parsed.summary.waivedExpired, 1);
       } catch (error) {
@@ -67,6 +68,56 @@ function checkRepoScripts() {
         fail(`scripts/audit-skips.mjs --fail-on-expired expected exit 1, got ${failRun.status}`);
       }
     });
+  }
+
+  checkGitleaksConfig();
+}
+
+function checkGitleaksConfig() {
+  const probe = spawnSync('gitleaks', ['version'], { encoding: 'utf8', timeout: 10000 });
+  if (probe.error?.code === 'ENOENT') {
+    console.log('gitleaks is not installed (not found on PATH); skipping config smoke tests');
+    return;
+  }
+  if (probe.error || probe.status !== 0) {
+    fail(`gitleaks version: failed to run: ${probe.error?.message || probe.stderr}`);
+    return;
+  }
+
+  const config = read(path.join(root, '.gitleaks.toml'));
+  const syntheticKey = ['AKIA', 'IOSFODNN7REALKEY'].join('');
+  const runCase = (relativeFile) => withTempDir((dir) => {
+    const git = (args) => spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
+    git(['init', '-q']);
+    const file = path.join(dir, relativeFile);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, `const key = "${syntheticKey}";\n`);
+    fs.writeFileSync(path.join(dir, '.gitleaks.toml'), config);
+    git(['add', '.']);
+    return spawnSync('gitleaks', ['git', '--staged', '--no-banner', '--redact', '--no-color', '--verbose'], {
+      cwd: dir,
+      encoding: 'utf8',
+      timeout: 30000,
+    });
+  });
+
+  const fixture = runCase('scripts/validate/lib/hooks.mjs');
+  counts.scriptChecks += 1;
+  if (fixture.status !== 0) {
+    fail(`gitleaks allowlisted fixture expected exit 0, got ${fixture.status}: ${fixture.stderr || fixture.stdout}`);
+  }
+
+  const historical = runCase('scripts/validate.mjs');
+  counts.scriptChecks += 1;
+  if (historical.status !== 0) {
+    fail(`gitleaks historical fixture expected exit 0, got ${historical.status}: ${historical.stderr || historical.stdout}`);
+  }
+
+  const outside = runCase('other/leak.ts');
+  counts.scriptChecks += 1;
+  const outsideOutput = `${outside.stdout || ''}\n${outside.stderr || ''}`;
+  if (outside.status !== 1 || !outsideOutput.includes('other/leak.ts')) {
+    fail(`gitleaks non-allowlisted fixture expected exit 1 with other/leak.ts, got ${outside.status}: ${outsideOutput}`);
   }
 }
 

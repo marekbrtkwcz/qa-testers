@@ -14,6 +14,10 @@ This directory is a native project plugin discovered from `.vibe/plugins/` when 
 - `orchestration-basics:basics-explorer` — Maps a codebase read-only and breadth-first (structure, entry points, conventions, usages) and returns file paths with key findings. Use when the Orchestrator needs fast…
 - `orchestration-basics:basics-planner` — Writes a research-driven, test-first phased plan with risks and success criteria from the findings it is given, and lists any research it still needs. Use when the Orchestrator…
 
+## Guides
+
+- [Orchestration basics guide](GUIDE.md) — planner/explorer/analyst workflow and stop gates.
+
 ## Knowledge
 
 - `orchestration-basics:orchestration-basics-guide` (documentation; no automatic path scope)

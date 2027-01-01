@@ -11,8 +11,8 @@ Ready-to-use TypeScript starting points for automated WCAG 2.2 AA accessibility 
 
 ```bash
 cd tests/a11y
-npm install --no-save typescript @types/node @playwright/test @axe-core/playwright
-npx tsc --noEmit -p tsconfig.json
+npm ci --ignore-scripts --no-audit --no-fund
+npx --no-install tsc --noEmit -p tsconfig.json
 ```
 
 ## Running

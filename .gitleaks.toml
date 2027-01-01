@@ -1,12 +1,21 @@
 # gitleaks config for qa-testers.
 # Used by .githooks/pre-commit (gitleaks git --staged) and by CI (gitleaks git).
 title = "gitleaks config for qa-testers"
+minVersion = "8.30.1"
 
-[allowlist]
-description = "Synthetic smoke-test fixtures in scripts/validate/lib/hooks.mjs — deliberate fake credentials used to prove the secret-guard hook fires; not real secrets."
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Synthetic smoke-test fixtures in the current and historical validator files — deliberate fake credentials, not real secrets."
+condition = "and"
+paths = [
+  '''^scripts[/\\]validate[/\\]lib[/\\]hooks[.]mjs$''',
+  '''^scripts[/\\]validate[.]mjs$''',
+]
 regexes = [
   # AWS example-shaped key used as the deny-case fixture (marked 'synthetic' on the next line).
-  '''AKIAIOSFODNN7REALKEY''',
+  '''^AKIAIOSFODNN7REALKEY$''',
   # Base64 of 'user:pass-synthetic-123' used as the Basic-auth redaction fixture.
-  '''dXNlcjpwYXNzLXN5bnRoZXRpYy0xMjM=''',
+  '''^dXNlcjpwYXNzLXN5bnRoZXRpYy0xMjM=$''',
 ]

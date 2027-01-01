@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Guard bypasses**: `secret-guard` no longer suppresses a whole line for generic markers such as `example` or `localhost`; combined Git commands now cover untracked files and the repository selected by `git -C`, while unverifiable commit syntax fails closed. `security-scope-guard` normalizes authorization-file paths and requires authorization for `.local` and `.internal` names. `test-slop-guard` and `audit-skips.mjs` now detect `test.describe.fixme()`.
+- **False-green security and MCP checks**: `.gitleaks.toml` now extends the default rules and limits exact synthetic exceptions by both path and value, including the historical validator fixture path. MCP smoke tests validate exit status and the JSON-RPC initialize response instead of accepting substrings.
+- **Validation and templates**: version checks read actual package/CI pins, missing guide links fail validation, pilot prices and budgets must be finite, API cleanup captures the created ID before assertions, the a11y flow checks focus movement and return, and the k6 load template gates on `checks`.
+
+### Changed
+
+- **Reproducible CI**: added locked npm manifests for all template directories and switched to `npm ci`; k6 and gitleaks downloads now require pinned SHA-256 hashes. Playwright MCP no longer disables HTTPS certificate verification by default.
+- Plugin patch versions: `secret-guard` 0.1.2, `security-scope-guard` 0.1.2 and `test-slop-guard` 0.1.2.
+
 ## [0.5.0] - 2027-01-01
 
 Plugin versions in this release: 3 new native guard hook plugins (`test-slop-guard` 0.1.1, `secret-guard` 0.1.1, `security-scope-guard` 0.1.1) and 9 existing plugins patch-bumped — `api-testing` 0.2.2, `authoring` 0.1.3, `non-functional-testing` 0.3.2, `orchestration-basics` 0.1.2, `plan-explore-review-commit` 0.1.3, `qa-core` 0.1.3, `test-automation` 0.3.2, `ui-api-automation` 0.1.2, `ui-api-automation-minimal` 0.1.2. Unchanged: `ai-quality` 0.2.1, `always-on-skills` 0.1.2, `print-tool-info` 0.1.1, `quality-gates` 0.1.2.

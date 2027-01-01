@@ -11,8 +11,8 @@ Ready-to-use TypeScript starting points for API functional and schema-contract t
 
 ```bash
 cd tests/api
-npm install --no-save typescript @types/node @playwright/test zod
-npx tsc --noEmit -p tsconfig.json
+npm ci --ignore-scripts --no-audit --no-fund
+npx --no-install tsc --noEmit -p tsconfig.json
 ```
 
 ## Running

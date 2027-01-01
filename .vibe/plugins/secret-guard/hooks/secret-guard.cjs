@@ -15,6 +15,7 @@
 // is the in-session early warning.
 
 const fs = require('fs');
+const path = require('path');
 const { spawnSync } = require('child_process');
 
 const SECRET_RULES = [
@@ -27,7 +28,12 @@ const SECRET_RULES = [
   { id: 'credentialed-url', label: 'URL with embedded credentials', pattern: /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqp|https?):\/\/[^:\s/@"']+:[^@\s/"']+@[^\s/"']+/i },
 ];
 
-const SYNTHETIC_MARKER_RE = /\b(?:synthetic|example|dummy|placeholder|redacted|changeme|fake|mock|localhost|127\.0\.0\.1|your[_-]?)/i;
+const SYNTHETIC_MARKER_RE = /\bsynthetic\b/i;
+const SYNTHETIC_VALUES = {
+  'aws-access-key': [['AKIA', 'IOSFODNN7REALKEY'].join('')],
+};
+const MAX_UNTRACKED_FILES = 100;
+const MAX_UNTRACKED_FILE_BYTES = 1024 * 1024;
 
 function collectStrings(value, out = []) {
   if (typeof value === 'string') {
@@ -43,9 +49,14 @@ function collectStrings(value, out = []) {
 function scanText(text) {
   const hits = new Set();
   for (const line of text.split(/\r?\n/)) {
-    if (SYNTHETIC_MARKER_RE.test(line)) continue;
     for (const rule of SECRET_RULES) {
-      if (rule.pattern.test(line)) hits.add(`${rule.id} (${rule.label})`);
+      let candidate = line;
+      if (SYNTHETIC_MARKER_RE.test(line)) {
+        for (const value of SYNTHETIC_VALUES[rule.id] || []) {
+          candidate = candidate.split(value).join('[redacted-synthetic]');
+        }
+      }
+      if (rule.pattern.test(candidate)) hits.add(`${rule.id} (${rule.label})`);
     }
   }
   return [...hits];
@@ -55,6 +66,55 @@ function addedLines(diff) {
   return diff.split(/\r?\n/).filter((l) => l.startsWith('+') && !l.startsWith('+++')).join('\n');
 }
 
+function gitSubcommand(command, subcommand) {
+  const pattern = new RegExp(`\\bgit\\s+(?:-C\\s+(?:"[^"]+"|'[^']+'|\\S+)\\s+)?${subcommand}\\b`);
+  return pattern.test(command);
+}
+
+function resolveGitCwd(command, baseCwd, verificationErrors) {
+  const matches = [...command.matchAll(/\bgit\s+-C\s+(?:"([^"]+)"|'([^']+)'|(\S+))/g)];
+  const directories = [...new Set(matches.map((match) => match[1] || match[2] || match[3]))];
+  if (directories.length > 1) {
+    verificationErrors.push('multiple git -C directories in one command');
+    return baseCwd;
+  }
+  return directories.length ? path.resolve(baseCwd, directories[0]) : baseCwd;
+}
+
+function gitOutput(args, cwd, verificationErrors) {
+  const result = spawnSync('git', args, { cwd, encoding: 'utf8', timeout: 3000 });
+  if (result.status !== 0) {
+    verificationErrors.push(`git ${args[0]} failed`);
+    return '';
+  }
+  return result.stdout;
+}
+
+function untrackedText(cwd, verificationErrors) {
+  const output = gitOutput(['ls-files', '--others', '--exclude-standard'], cwd, verificationErrors);
+  const files = output.split(/\r?\n/).filter(Boolean);
+  if (files.length > MAX_UNTRACKED_FILES) {
+    verificationErrors.push('too many untracked files to verify');
+    return '';
+  }
+  const texts = [];
+  for (const file of files) {
+    const absolute = path.resolve(cwd, file);
+    try {
+      const stat = fs.lstatSync(absolute);
+      if (!stat.isFile()) continue;
+      if (stat.size > MAX_UNTRACKED_FILE_BYTES) {
+        verificationErrors.push('untracked file is too large to verify');
+        continue;
+      }
+      texts.push(fs.readFileSync(absolute, 'utf8'));
+    } catch {
+      verificationErrors.push('could not read an untracked file');
+    }
+  }
+  return texts.join('\n');
+}
+
 let payload = {};
 try {
   payload = JSON.parse(fs.readFileSync(0, 'utf8'));
@@ -62,28 +122,34 @@ try {
   process.exit(0);
 }
 
-const toolName = String(payload.tool_name || '');
 const toolInput = payload.tool_input || {};
 const textsToScan = [];
+const verificationErrors = [];
 
 if (typeof toolInput.command === 'string') {
   // bash and process.start: scan the command itself.
   const command = toolInput.command;
   textsToScan.push(command);
+  const commitCommand = gitSubcommand(command, 'commit');
+  if (/\bgit\b[^&;|]*\bcommit\b/.test(command) && !commitCommand) {
+    verificationErrors.push('unsupported git commit syntax');
+  }
   // git commit (including `git -C <dir> commit`): scan what would be committed.
   // `git diff --cached` covers the staged case; with -a/--all nothing is staged
   // yet at pre_tool time, so also scan the worktree diff against HEAD.
-  if (/\bgit\s+(?:-C\s+\S+\s+)?commit\b/.test(command)) {
-    const cwd = payload.cwd || process.cwd();
-    const staged = spawnSync('git', ['diff', '--cached', '--no-color'], { cwd, encoding: 'utf8', timeout: 3000 });
-    if (staged.status === 0 && staged.stdout) textsToScan.push(addedLines(staged.stdout));
+  if (commitCommand) {
+    const cwd = resolveGitCwd(command, payload.cwd || process.cwd(), verificationErrors);
+    const staged = gitOutput(['diff', '--cached', '--no-color'], cwd, verificationErrors);
+    if (staged) textsToScan.push(addedLines(staged));
     if (/(\s-[a-zA-Z]*a[a-zA-Z]*|\s--all)(\s|$)/.test(command)) { // -a, -am, --all: stages at commit time
-      const worktree = spawnSync('git', ['diff', 'HEAD', '--no-color'], { cwd, encoding: 'utf8', timeout: 3000 });
-      if (worktree.status === 0 && worktree.stdout) textsToScan.push(addedLines(worktree.stdout));
+      const worktree = gitOutput(['diff', 'HEAD', '--no-color'], cwd, verificationErrors);
+      if (worktree) textsToScan.push(addedLines(worktree));
     }
-    if (/\bgit\s+add\b/.test(command)) { // `git add … && git commit` in one call: nothing is staged yet at pre_tool
-      const unstaged = spawnSync('git', ['diff', '--no-color'], { cwd, encoding: 'utf8', timeout: 3000 });
-      if (unstaged.status === 0 && unstaged.stdout) textsToScan.push(addedLines(unstaged.stdout));
+    if (gitSubcommand(command, 'add')) { // `git add … && git commit` in one call: nothing is staged yet at pre_tool
+      const unstaged = gitOutput(['diff', '--no-color'], cwd, verificationErrors);
+      if (unstaged) textsToScan.push(addedLines(unstaged));
+      const untracked = untrackedText(cwd, verificationErrors);
+      if (untracked) textsToScan.push(untracked);
     }
   }
 } else if (typeof toolInput.content === 'string') {
@@ -97,10 +163,12 @@ if (typeof toolInput.command === 'string') {
 }
 
 const findings = scanText(textsToScan.join('\n'));
-if (!findings.length) process.exit(0);
+if (!findings.length && !verificationErrors.length) process.exit(0);
 
 const mode = (process.env.SECRET_GUARD_MODE || 'deny').toLowerCase();
-const summary = `secret-guard detected potential secret(s): ${findings.join(', ')}. Replace with environment variables or clearly marked synthetic fixtures (see handling-sensitive-test-data).`;
+const summary = verificationErrors.length
+  ? `secret-guard could not verify the git command (${verificationErrors.join(', ')}). Run git add and git commit separately and retry.`
+  : `secret-guard detected potential secret(s): ${findings.join(', ')}. Replace with environment variables or clearly marked synthetic fixtures (see handling-sensitive-test-data).`;
 
 if (mode === 'warn') {
   // pre_tool: additional_context is ignored by the host; system_message reaches the user.

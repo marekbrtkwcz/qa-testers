@@ -83,7 +83,7 @@ GitHub Actions runs a pinned [gitleaks](https://github.com/gitleaks/gitleaks) se
 
 ## Secret scanning
 
-Three layers, earliest first: the `secret-guard` Vibe pre-tool hook warns/blocks in-session (fail-open if Node.js is missing — see its README), `.githooks/pre-commit` runs `gitleaks git --staged` on every commit (enable once per clone with `git config core.hooksPath .githooks`; install gitleaks v8.30.1 from GitHub releases), and CI runs `gitleaks git` over the full history. `.gitleaks.toml` allowlists only the synthetic smoke-test fixtures in `scripts/validate/lib/hooks.mjs`.
+Three layers, earliest first: the `secret-guard` Vibe pre-tool hook warns/blocks in-session (fail-open if Node.js is missing — see its README), `.githooks/pre-commit` runs `gitleaks git --staged` on every commit (enable once per clone with `git config core.hooksPath .githooks`; install gitleaks v8.30.1 from GitHub releases), and CI runs `gitleaks git` over the full history. `.gitleaks.toml` extends the default rules and allowlists only exact synthetic values in `scripts/validate/lib/hooks.mjs` and the historical `scripts/validate.mjs`; when gitleaks is on `PATH`, the validator verifies the current and historical allowlisted paths and detection outside them.
 
 ## Tool versions
 

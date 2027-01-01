@@ -29,9 +29,17 @@ test.describe('Items API CRUD & strict contract', () => {
       const createRes = await authedRequest.post('/api/items', {
         data: { name: `Synthetic item ${Date.now()}`, status: 'draft' },
       });
+      const createBody: unknown = await createRes.json().catch(() => undefined);
+      if (
+        typeof createBody === 'object'
+        && createBody !== null
+        && 'id' in createBody
+        && typeof createBody.id === 'string'
+      ) {
+        createdId = createBody.id;
+      }
       expect(createRes.status()).toBe(201);
-      const created = ItemSchema.parse(await createRes.json());
-      createdId = created.id;
+      const created = ItemSchema.parse(createBody);
 
       // Read
       const getRes = await authedRequest.get(`/api/items/${createdId}`);

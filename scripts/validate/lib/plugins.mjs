@@ -69,7 +69,10 @@ function checkGuideReferences() {
     }
 
     const guidesSection = lines.findIndex((line) => /^##\s+Guides?\s*$/i.test(line));
-    if (guidesSection < 0) continue;
+    if (guidesSection < 0) {
+      if (fs.existsSync(guidePath)) fail(`${readmePath}: has GUIDE.md but no ## Guides section listing it`);
+      continue;
+    }
     const section = [];
     for (let index = guidesSection + 1; index < lines.length && !/^##\s/.test(lines[index]); index += 1) {
       section.push(lines[index]);

@@ -476,6 +476,18 @@ function checkHookSmokeTests(skillsByName, registrations) {
     });
   });
 
+  checkHookCase('test-slop-guard flags test.describe.fixme', () => {
+    withTempDir((dir) => {
+      const testFile = path.join(dir, 'tests', 'describe.spec.ts');
+      fs.mkdirSync(path.dirname(testFile), { recursive: true });
+      fs.writeFileSync(testFile, 'test.describe.fixme("known defect", () => {});\n');
+      const out = runHook(testSlopHook, { cwd: dir, tool_name: 'write_file', tool_input: { file_path: testFile } });
+      const parsed = JSON.parse(out);
+      assert.match(parsed.hook_specific_output.additional_context, /\[test-skip\]/);
+      assert.match(parsed.hook_specific_output.additional_context, /describe\.spec\.ts:1/);
+    });
+  });
+
   checkHookCase('test-slop-guard ignores non-test paths like src/latest/index.ts', () => {
     withTempDir((dir) => {
       const srcFile = path.join(dir, 'src', 'latest', 'index.ts');
@@ -519,13 +531,39 @@ function checkHookSmokeTests(skillsByName, registrations) {
     assert.match(parsed.reason, /aws-access-key/);
   });
 
-  checkHookCase('secret-guard allows clearly synthetic fixtures', () => {
+  checkHookCase('secret-guard allows only exact allowlisted synthetic fixtures', () => {
     const out = runHook(secretGuardHook, {
       cwd: root,
       tool_name: 'write_file',
       tool_input: { file_path: 'fixture.ts', content: 'const key = "AKIAIOSFODNN7REALKEY"; // synthetic fixture\n' },
     });
     assert.equal(out, '');
+  });
+
+  checkHookCase('secret-guard does not treat generic markers as synthetic', () => {
+    const key = ['AKIA', 'IOSFODNN7DENYKEY'].join('');
+    for (const marker of ['example', 'localhost']) {
+      const out = runHook(secretGuardHook, {
+        cwd: root,
+        tool_name: 'write_file',
+        tool_input: { file_path: 'fixture.ts', content: `const key = "${key}"; // ${marker}\n` },
+      });
+      const parsed = JSON.parse(out);
+      assert.equal(parsed.decision, 'deny');
+      assert.match(parsed.reason, /aws-access-key/);
+    }
+  });
+
+  checkHookCase('secret-guard scans other secrets on an allowlisted synthetic line', () => {
+    const key = ['AKIA', 'IOSFODNN7DENYKEY'].join('');
+    const out = runHook(secretGuardHook, {
+      cwd: root,
+      tool_name: 'write_file',
+      tool_input: { file_path: 'fixture.ts', content: `const first = "AKIAIOSFODNN7REALKEY"; const second = "${key}"; // synthetic fixture\n` },
+    });
+    const parsed = JSON.parse(out);
+    assert.equal(parsed.decision, 'deny');
+    assert.match(parsed.reason, /aws-access-key/);
   });
 
   checkHookCase('secret-guard supports SECRET_GUARD_MODE=warn via system_message (pre_tool ignores additional_context)', () => {
@@ -636,6 +674,27 @@ function checkHookSmokeTests(skillsByName, registrations) {
     });
   });
 
+  checkHookCase('security-scope-guard requires authorization for internal and local DNS names', () => {
+    withTempDir((dir) => {
+      for (const host of ['prod.internal', 'printer.local']) {
+        const out = runHook(scopeGuardHook, {
+          cwd: dir,
+          tool_name: 'bash',
+          tool_input: { command: `curl https://${host}/api` },
+        });
+        const parsed = JSON.parse(out);
+        assert.equal(parsed.decision, 'deny');
+        assert.match(parsed.reason, new RegExp(host));
+      }
+      const localOut = runHook(scopeGuardHook, {
+        cwd: dir,
+        tool_name: 'bash',
+        tool_input: { command: 'curl http://service.localhost:3000/health' },
+      });
+      assert.equal(localOut, '');
+    });
+  });
+
   checkHookCase('security-scope-guard denies agent writes to .qa/authorized-targets.json', () => {
     withTempDir((dir) => {
       const out = runHook(scopeGuardHook, {
@@ -653,6 +712,18 @@ function checkHookSmokeTests(skillsByName, registrations) {
       });
       const editParsed = JSON.parse(editOut);
       assert.equal(editParsed.decision, 'deny');
+      for (const file of [
+        '.qa/./authorized-targets.json',
+        `${dir}/.qa/./authorized-targets.json`,
+        '.qa/nested/../authorized-targets.json',
+      ]) {
+        const aliasOut = runHook(scopeGuardHook, {
+          cwd: dir,
+          tool_name: 'write_file',
+          tool_input: { file_path: file, content: '{}' },
+        });
+        assert.equal(JSON.parse(aliasOut).decision, 'deny', file);
+      }
     });
   });
 
@@ -676,6 +747,68 @@ function checkHookSmokeTests(skillsByName, registrations) {
       const parsed = JSON.parse(out);
       assert.equal(parsed.decision, 'deny');
       assert.match(parsed.reason, /aws-access-key/);
+    });
+  });
+
+  checkHookCase('secret-guard denies git add && git commit with an untracked secret', () => {
+    withTempDir((dir) => {
+      const git = (args) => spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
+      git(['init', '-q']);
+      git(['config', 'user.email', 'qa@example.test']);
+      git(['config', 'user.name', 'qa']);
+      fs.writeFileSync(path.join(dir, 'tracked.ts'), 'const ok = 1;\n');
+      git(['add', 'tracked.ts']);
+      git(['commit', '-qm', 'init']);
+      fs.writeFileSync(path.join(dir, 'newfile.ts'), 'const key = "AKIAIOSFODNN7REALKEY";\n');
+      const out = runHook(secretGuardHook, {
+        cwd: dir,
+        tool_name: 'bash',
+        tool_input: { command: 'git add newfile.ts && git commit -m "add newfile"' },
+      });
+      const parsed = JSON.parse(out);
+      assert.equal(parsed.decision, 'deny');
+      assert.match(parsed.reason, /aws-access-key/);
+    });
+  });
+
+  checkHookCase('secret-guard scans the repository selected by git -C', () => {
+    withTempDir((dir) => {
+      const target = path.join(dir, 'target repo');
+      const other = path.join(dir, 'other');
+      fs.mkdirSync(target);
+      fs.mkdirSync(other);
+      for (const cwd of [target, other]) {
+        const git = (args) => spawnSync('git', args, { cwd, encoding: 'utf8' });
+        git(['init', '-q']);
+        git(['config', 'user.email', 'qa@example.test']);
+        git(['config', 'user.name', 'qa']);
+        fs.writeFileSync(path.join(cwd, 'tracked.ts'), 'const ok = 1;\n');
+        git(['add', 'tracked.ts']);
+        git(['commit', '-qm', 'init']);
+      }
+      fs.writeFileSync(path.join(target, 'staged.ts'), 'const key = "AKIAIOSFODNN7REALKEY";\n');
+      spawnSync('git', ['add', 'staged.ts'], { cwd: target, encoding: 'utf8' });
+      const out = runHook(secretGuardHook, {
+        cwd: other,
+        tool_name: 'bash',
+        tool_input: { command: `git -C "${target}" commit -m "add staged"` },
+      });
+      const parsed = JSON.parse(out);
+      assert.equal(parsed.decision, 'deny');
+      assert.match(parsed.reason, /aws-access-key/);
+    });
+  });
+
+  checkHookCase('secret-guard denies unsupported git commit syntax', () => {
+    withTempDir((dir) => {
+      const out = runHook(secretGuardHook, {
+        cwd: dir,
+        tool_name: 'bash',
+        tool_input: { command: 'git -c core.hooksPath=.githooks commit -m "add config"' },
+      });
+      const parsed = JSON.parse(out);
+      assert.equal(parsed.decision, 'deny');
+      assert.match(parsed.reason, /could not verify/);
     });
   });
 
