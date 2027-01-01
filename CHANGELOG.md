@@ -9,9 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **Guard bypasses**: `secret-guard` no longer suppresses a whole line for generic markers such as `example` or `localhost`; combined Git commands now cover untracked files and the repository selected by `git -C`, while unverifiable commit syntax fails closed. `security-scope-guard` normalizes authorization-file paths and requires authorization for `.local` and `.internal` names. `test-slop-guard` and `audit-skips.mjs` now detect `test.describe.fixme()`.
-- **False-green security and MCP checks**: `.gitleaks.toml` now extends the default rules and limits exact synthetic exceptions by both path and value, including the historical validator fixture path. MCP smoke tests validate exit status and the JSON-RPC initialize response instead of accepting substrings.
-- **Validation and templates**: version checks read actual package/CI pins, missing guide links fail validation, pilot prices and budgets must be finite, API cleanup captures the created ID before assertions, the a11y flow checks focus movement and return, and the k6 load template gates on `checks`.
+- **Guard bypasses**: `secret-guard` no longer suppresses a whole line for generic markers such as `example` or `localhost`; combined Git commands now cover untracked files and the repository selected by `git -C`, while unsupported shell syntax and Git global options in `add`/`commit` segments fail closed without blocking read-only Git commands. `security-scope-guard` normalizes authorization-file paths, blocks symlink and hardlink aliases, and requires authorization for `.local` and `.internal` names. `test-slop-guard` and `audit-skips.mjs` now detect `test.describe.fixme()`.
+- **False-green security and MCP checks**: `.gitleaks.toml` now extends the default rules and limits exact synthetic exceptions by both path and value, including the historical validator fixture path. MCP smoke tests validate exit status and the complete JSON-RPC initialize contract instead of accepting substrings or malformed result objects.
+- **Validation and templates**: version checks read actual package/CI pins and reject conflicting versions across manifests, missing guide links fail validation, pilot prices and budgets must be finite, API cleanup captures the created ID before assertions, the a11y flow checks focus movement and return, and the k6 load template gates on `checks`.
 
 ### Changed
 

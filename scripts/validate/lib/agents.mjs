@@ -253,6 +253,26 @@ function checkK6Version() {
   }
 }
 
+const MCP_PROTOCOL_VERSION = '2024-11-05';
+
+function isMcpInitializeResponse(response) {
+  if (!response || response.jsonrpc !== '2.0' || response.id !== 1 || response.error !== undefined) return false;
+  const result = response.result;
+  if (!result || typeof result !== 'object' || Array.isArray(result)) return false;
+  if (result.protocolVersion !== MCP_PROTOCOL_VERSION) return false;
+  const { capabilities, serverInfo } = result;
+  if (!capabilities || typeof capabilities !== 'object' || Array.isArray(capabilities)) return false;
+  return Boolean(
+    serverInfo
+    && typeof serverInfo === 'object'
+    && !Array.isArray(serverInfo)
+    && typeof serverInfo.name === 'string'
+    && serverInfo.name.trim()
+    && typeof serverInfo.version === 'string'
+    && serverInfo.version.trim()
+  );
+}
+
 function parseMcpInitializeResponse(output) {
   for (const line of output.split(/\r?\n/)) {
     if (!line.trim()) continue;
@@ -272,7 +292,7 @@ function smokeTestMcpServer(name, server, { timeoutMs = 30000, offlineHint = '',
     id: 1,
     method: 'initialize',
     params: {
-      protocolVersion: '2024-11-05',
+      protocolVersion: MCP_PROTOCOL_VERSION,
       capabilities: {},
       clientInfo: { name: 'qa-testers-validator', version: '0.1.0' },
     },
@@ -296,7 +316,7 @@ function smokeTestMcpServer(name, server, { timeoutMs = 30000, offlineHint = '',
   }
   const output = result.stdout || '';
   const response = parseMcpInitializeResponse(output);
-  if (!response || response.error || typeof response.result?.protocolVersion !== 'string' || !response.result?.serverInfo) {
+  if (!isMcpInitializeResponse(response)) {
     fail(`${name} MCP smoke test: invalid initialize response. stdout: ${output.slice(0, 500)}${offlineHint}`);
     return;
   }
@@ -339,12 +359,14 @@ function checkMcpSmokeTests(mcpServers) {
 }
 
 function checkMcpSmokeTestHarness() {
-  const validResponse = `console.log(JSON.stringify({jsonrpc:'2.0',id:1,result:{protocolVersion:'2024-11-05',serverInfo:{name:'self-test',version:'1'}}}));`;
+  const validResponse = `console.log(JSON.stringify({jsonrpc:'2.0',id:1,result:{protocolVersion:'2024-11-05',capabilities:{},serverInfo:{name:'self-test',version:'1'}}}));`;
   const cases = [
-    ['non-zero exit', `${validResponse}process.exit(7);`],
-    ['JSON-RPC error', `console.log(JSON.stringify({jsonrpc:'2.0',id:1,error:{code:-1,message:'expected self-test error'}}));`],
+    ['non-zero exit', `${validResponse}process.exit(7);`, 1],
+    ['JSON-RPC error', `console.log(JSON.stringify({jsonrpc:'2.0',id:1,error:{code:-1,message:'expected self-test error'}}));`, 1],
+    ['malformed result', `console.log(JSON.stringify({id:1,result:{protocolVersion:'not-a-version',serverInfo:true}}));`, 1],
+    ['valid response', validResponse, 0],
   ];
-  for (const [name, source] of cases) {
+  for (const [name, source, expectedErrors] of cases) {
     const errorOffset = errors.length;
     smokeTestMcpServer(`validator self-test ${name}`, {
       command: process.execPath,
@@ -352,10 +374,10 @@ function checkMcpSmokeTestHarness() {
     }, { skipIfMissing: false });
     const captured = errors.splice(errorOffset);
     counts.scriptChecks += 1;
-    if (captured.length !== 1) {
-      fail(`MCP smoke test harness: ${name} expected one validation error, got ${captured.length}`);
+    if (captured.length !== expectedErrors) {
+      fail(`MCP smoke test harness: ${name} expected ${expectedErrors} validation error(s), got ${captured.length}`);
     }
   }
 }
 
-export { checkAgents, checkMcp, checkMcpReadmeDocs, checkVersionDocs, parseK6Version, compareNumericVersions, checkK6Version, parseMcpInitializeResponse, smokeTestMcpServer, checkMcpSmokeTests, checkMcpSmokeTestHarness };
+export { checkAgents, checkMcp, checkMcpReadmeDocs, checkVersionDocs, parseK6Version, compareNumericVersions, checkK6Version, isMcpInitializeResponse, parseMcpInitializeResponse, smokeTestMcpServer, checkMcpSmokeTests, checkMcpSmokeTestHarness };

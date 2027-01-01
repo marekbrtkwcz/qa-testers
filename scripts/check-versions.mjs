@@ -58,10 +58,16 @@ function getProjectPins() {
 
 function getActualPins() {
   const pins = new Map();
+  const origins = new Map();
   for (const directory of ['perf', 'a11y', 'api']) {
-    const manifest = JSON.parse(read(`tests/${directory}/package.json`));
+    const manifestPath = `tests/${directory}/package.json`;
+    const manifest = JSON.parse(read(manifestPath));
     for (const [pkg, version] of Object.entries(manifest.devDependencies || {})) {
+      if (pins.has(pkg) && pins.get(pkg) !== version) {
+        throw new Error(`conflicting ${pkg} versions: ${origins.get(pkg)}=${pins.get(pkg)} and ${manifestPath}=${version}`);
+      }
       pins.set(pkg, version);
+      origins.set(pkg, manifestPath);
     }
   }
   const workflow = read('.github/workflows/validate.yml');

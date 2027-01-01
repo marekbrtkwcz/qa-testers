@@ -94,18 +94,62 @@ function deny(reason) {
   process.exit(0);
 }
 
+function pathsEqual(left, right) {
+  return process.platform === 'win32'
+    ? left.toLowerCase() === right.toLowerCase()
+    : left === right;
+}
+
+function resolvePathWithLinks(candidate) {
+  const absolute = path.resolve(candidate);
+  const { root } = path.parse(absolute);
+  const components = (value) => value.slice(root.length).split(path.sep).filter(Boolean);
+  let current = root;
+  let pending = components(absolute);
+  const seen = new Set();
+  let links = 0;
+  while (pending.length) {
+    current = path.join(current, pending.shift());
+    let stat;
+    try {
+      stat = fs.lstatSync(current);
+    } catch (error) {
+      if (error.code === 'ENOENT') return path.join(current, ...pending);
+      return null;
+    }
+    if (!stat.isSymbolicLink()) continue;
+    const key = process.platform === 'win32' ? current.toLowerCase() : current;
+    if (seen.has(key) || ++links > 40) return null;
+    seen.add(key);
+    let target;
+    try {
+      target = fs.readlinkSync(current);
+    } catch {
+      return null;
+    }
+    const resolvedTarget = path.resolve(path.dirname(current), target);
+    const targetRoot = path.parse(resolvedTarget).root;
+    current = targetRoot;
+    pending = [...resolvedTarget.slice(targetRoot.length).split(path.sep).filter(Boolean), ...pending];
+  }
+  return current;
+}
+
 function isAuthorizedTargetsPath(file, cwd) {
   if (!file) return false;
-  const expected = path.join(cwd, '.qa', 'authorized-targets.json');
+  const expected = path.resolve(cwd, '.qa', 'authorized-targets.json');
   const candidate = path.resolve(cwd, file);
-  const samePath = process.platform === 'win32'
-    ? candidate.toLowerCase() === expected.toLowerCase()
-    : candidate === expected;
-  if (samePath) return true;
+  if (pathsEqual(candidate, expected)) return true;
+  const resolvedCandidate = resolvePathWithLinks(candidate);
+  const resolvedExpected = resolvePathWithLinks(expected);
+  if (!resolvedCandidate || !resolvedExpected) return true;
+  if (pathsEqual(resolvedCandidate, resolvedExpected)) return true;
   try {
-    return fs.realpathSync(candidate) === fs.realpathSync(expected);
-  } catch {
-    return false;
+    const candidateStat = fs.statSync(candidate);
+    const expectedStat = fs.statSync(expected);
+    return candidateStat.dev === expectedStat.dev && candidateStat.ino === expectedStat.ino;
+  } catch (error) {
+    return error.code !== 'ENOENT';
   }
 }
 

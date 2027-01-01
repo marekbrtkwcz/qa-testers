@@ -70,7 +70,40 @@ function checkRepoScripts() {
     });
   }
 
+  checkVersionPinConflicts();
   checkGitleaksConfig();
+}
+
+function checkVersionPinConflicts() {
+  withTempDir((dir) => {
+    const copy = (relativeFile) => {
+      const target = path.join(dir, relativeFile);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.copyFileSync(path.join(root, relativeFile), target);
+    };
+    for (const relativeFile of [
+      'scripts/check-versions.mjs',
+      '.vibe/config.toml',
+      '.github/workflows/validate.yml',
+      'docs/latest-versions.md',
+      'tests/perf/package.json',
+      'tests/a11y/package.json',
+      'tests/api/package.json',
+    ]) copy(relativeFile);
+    const manifestPath = path.join(dir, 'tests/a11y/package.json');
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    manifest.devDependencies.typescript = '0.0.0';
+    fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+    const result = spawnSync(process.execPath, [path.join(dir, 'scripts/check-versions.mjs'), '--json'], {
+      cwd: dir,
+      encoding: 'utf8',
+      timeout: 10000,
+    });
+    counts.scriptChecks += 1;
+    if (result.status !== 1 || !(result.stderr || '').includes('conflicting typescript versions')) {
+      fail(`check-versions conflict smoke test expected exit 1 with a conflict, got ${result.status}: ${result.stderr || result.stdout}`);
+    }
+  });
 }
 
 function checkGitleaksConfig() {
