@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # One local command equal to CI: .github/workflows/validate.yml runs exactly
-# this script after setting up Node.js and k6. Requires node+npm and k6 on PATH.
-# Offline or behind a blocking proxy: append --skip-k6-mcp via VALIDATE_ARGS,
-# e.g. VALIDATE_ARGS="--skip-k6-mcp" bash scripts/ci-local.sh
+# this script after setting up Node.js and k6. Requires node+npm, network
+# access for npm/npx, and k6 on PATH.
+# When k6 x mcp extension resolution is blocked by a proxy, append
+# --skip-k6-mcp via VALIDATE_ARGS:
+#   VALIDATE_ARGS="--skip-k6-mcp" bash scripts/ci-local.sh
+# Fully offline (no npm/npx access): run `node scripts/validate.mjs --skip-k6-mcp`.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

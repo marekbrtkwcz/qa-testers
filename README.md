@@ -54,7 +54,7 @@ qa-testers/
 ├── .k6/
 │   └── config.json                     # Project-local k6 defaults (summary stats, no color)
 ├── .githooks/
-│   └── pre-commit                      # gitleaks protect --staged (git config core.hooksPath .githooks)
+│   └── pre-commit                      # gitleaks git --staged (git config core.hooksPath .githooks)
 ├── .gitleaks.toml                      # gitleaks allowlist: only synthetic test fixtures
 ├── AGENTS.md                           # Project rules for agents
 ├── CHANGELOG.md                        # Keep a Changelog format, SemVer
@@ -71,7 +71,7 @@ qa-testers/
 
 ## Validation
 
-Run `bash scripts/ci-local.sh` — the one local command that is exactly CI (`.github/workflows/validate.yml` runs the same script after setting up Node.js and k6). It type-checks the k6/a11y/API templates with pinned npm versions (the validator itself does not run `tsc`) and then runs the validator with `--smoke-all-mcp`. Offline or behind a blocking proxy, run `VALIDATE_ARGS="--skip-k6-mcp" bash scripts/ci-local.sh`: `k6 x mcp` needs network access on every run (automatic extension resolution) and exits 107 before the handshake otherwise (see [docs/vibe-compat.md](docs/vibe-compat.md)).
+Run `bash scripts/ci-local.sh` — the one local command that is exactly CI (`.github/workflows/validate.yml` runs the same script after setting up Node.js and k6). It type-checks the k6/a11y/API templates with pinned npm versions (the validator itself does not run `tsc`) and then runs the validator with `--smoke-all-mcp`. Behind a proxy that blocks `k6 x mcp` automatic extension resolution, run `VALIDATE_ARGS="--skip-k6-mcp" bash scripts/ci-local.sh`: `k6 x mcp` needs network access on every run and exits 107 before the handshake otherwise (see [docs/vibe-compat.md](docs/vibe-compat.md)). Fully offline (without npm/npx access), run `node scripts/validate.mjs --skip-k6-mcp` directly.
 
 Run `node scripts/validate.mjs` alone for just the structural checks. It checks project structure, references, shared MCP configuration, the local k6 version (minimum `v0.50.0` for `k6 x mcp`, skipped when k6 is not installed), a live `k6 x mcp` JSON-RPC initialize smoke test (skipped when k6 is not installed), hook registration and hook smoke tests; it does not replace `/reload-plugins` or live MCP tests. Pass `--smoke-all-mcp` to also run the JSON-RPC initialize handshake for `qa_playwright` and `qa_chrome_devtools` (used in CI).
 
@@ -83,7 +83,7 @@ GitHub Actions runs a pinned [gitleaks](https://github.com/gitleaks/gitleaks) se
 
 ## Secret scanning
 
-Three layers, earliest first: the `secret-guard` Vibe pre-tool hook warns/blocks in-session (fail-open if Node.js is missing — see its README), `.githooks/pre-commit` runs `gitleaks protect --staged` on every commit (enable once per clone with `git config core.hooksPath .githooks`; install gitleaks v8.30.1 from GitHub releases), and CI runs `gitleaks detect` over the full history. `.gitleaks.toml` allowlists only the synthetic smoke-test fixtures in `scripts/validate.mjs`.
+Three layers, earliest first: the `secret-guard` Vibe pre-tool hook warns/blocks in-session (fail-open if Node.js is missing — see its README), `.githooks/pre-commit` runs `gitleaks git --staged` on every commit (enable once per clone with `git config core.hooksPath .githooks`; install gitleaks v8.30.1 from GitHub releases), and CI runs `gitleaks git` over the full history. `.gitleaks.toml` allowlists only the synthetic smoke-test fixtures in `scripts/validate/lib/hooks.mjs`.
 
 ## Tool versions
 
@@ -91,7 +91,7 @@ Three layers, earliest first: the `secret-guard` Vibe pre-tool hook warns/blocks
 - Playwright MCP and Chrome DevTools MCP: exact package versions are pinned in `.vibe/config.toml`; both use `npx` and may need network access on first use. Validation rejects ranges and `@latest`.
 - k6: the local baseline is `v2.4.0` from `k6 version`; install the binary separately. The validator asserts a minimum of `v0.50.0` when k6 is installed, because `k6 x mcp` (the `qa_k6` server in `.vibe/config.toml`) requires k6 v0.50.0 or newer; if `k6` is not on `PATH` the check is skipped with a note and does not fail. The validator also runs a `k6 x mcp` smoke test (JSON-RPC initialize handshake).
 
-These are configuration and local baselines, not live MCP interoperability results; the validator does not start MCP sessions.
+These are configuration and local baselines, not live MCP interoperability results; the validator only runs JSON-RPC `initialize` smoke handshakes, not full agent MCP sessions.
 
 ## Installing the tools
 
