@@ -19,6 +19,7 @@ import fcntl
 import hashlib
 import io
 import json
+import math
 import os
 import random
 import re
@@ -363,12 +364,17 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--suite-minutes", type=int, help="wall-clock limit for all six sessions")
     args = parser.parse_args()
     args.prices = tuple(args.prices) if args.prices else KNOWN_PRICES.get(args.model)
-    if not args.prices or min(args.prices[:2]) <= 0:
-        parser.error(f"no price known for {args.model}; pass --prices (at price 0 the price cap does nothing)")
+    if (
+        not args.prices
+        or not all(math.isfinite(price) for price in args.prices)
+        or min(args.prices[:2]) <= 0
+        or args.prices[2] < 0
+    ):
+        parser.error("prices must be finite, input/output must be positive and cached must be non-negative")
     if args.real:
         budgets = (args.suite_max_price, args.suite_max_tokens, args.suite_minutes)
-        if not all(value and value > 0 for value in budgets):
-            parser.error("--real needs --suite-max-price, --suite-max-tokens and --suite-minutes")
+        if not all(value and math.isfinite(value) and value > 0 for value in budgets):
+            parser.error("--real needs finite, positive --suite-max-price, --suite-max-tokens and --suite-minutes")
         if not os.environ.get("MISTRAL_API_KEY"):
             parser.error("--real needs MISTRAL_API_KEY in the environment")
     return args

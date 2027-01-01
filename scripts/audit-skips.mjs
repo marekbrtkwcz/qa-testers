@@ -63,7 +63,7 @@ const CI_EXTENSIONS = new Set(['.yml', '.yaml']);
 
 const RULES = [
   { id: 'test-only', category: 'test-skip', pattern: /\b(?:test|it|describe|context)\.only\s*\(/, scope: 'code' },
-  { id: 'test-skip', category: 'test-skip', pattern: /\b(?:test|it|describe|context)\.skip\s*\(|\btest\.fixme\s*\(|\bx(?:it|describe)\s*\(|@pytest\.mark\.skip\b|@Disabled\b/, scope: 'code' },
+  { id: 'test-skip', category: 'test-skip', pattern: /\b(?:test|it|describe|context)\.skip\s*\(|\btest(?:\.describe)?\.fixme\s*\(|\bx(?:it|describe)\s*\(|@pytest\.mark\.skip\b|@Disabled\b/, scope: 'code' },
   { id: 'lint-disable', category: 'lint-disable', pattern: /\b(?:biome-ignore|eslint-disable(?:-next-line|-line)?)\b/, scope: 'code' },
   { id: 'type-suppress', category: 'type-suppress', pattern: /@ts-(?:expect-error|ignore|nocheck)\b/, scope: 'code' },
   { id: 'coverage-ignore', category: 'coverage-ignore', pattern: /\b(?:istanbul|v8|c8)\s+ignore\b/, scope: 'code' },

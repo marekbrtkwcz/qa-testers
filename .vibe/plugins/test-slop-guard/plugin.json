@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "test-slop-guard",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Deterministically scans edited test files after write/edit tool calls for unwaived .skip, .only, waitForTimeout, lint/type suppressions, and expired waivers, returning exact file:line feedback to the model.",
   "author": {
     "name": "qa-testers"

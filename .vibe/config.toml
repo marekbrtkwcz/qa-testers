@@ -7,7 +7,6 @@ args = [
   "@playwright/mcp@0.0.88",
   "--caps",
   "vision,pdf,devtools,network,storage,config,testing",
-  "--ignore-https-errors",
   "--timeout-action",
   "30000",
   "--timeout-navigation",

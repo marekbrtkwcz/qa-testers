@@ -31,7 +31,7 @@ const TEST_PATH_PATTERNS = [
 
 const RULES = [
   { id: 'test-only', label: 'focused test (.only)', pattern: /\b(?:test|it|describe|context)\.only\s*\(/ },
-  { id: 'test-skip', label: 'skipped test (.skip / fixme)', pattern: /\b(?:test|it|describe|context)\.skip\s*\(|\btest\.fixme\s*\(|\bx(?:it|describe)\s*\(|@pytest\.mark\.skip\b/ },
+  { id: 'test-skip', label: 'skipped test (.skip / fixme)', pattern: /\b(?:test|it|describe|context)\.skip\s*\(|\btest(?:\.describe)?\.fixme\s*\(|\bx(?:it|describe)\s*\(|@pytest\.mark\.skip\b/ },
   { id: 'hard-wait', label: 'hardcoded wait (waitForTimeout)', pattern: /\bwaitForTimeout\s*\(/ },
   { id: 'lint-disable', label: 'inline lint disable', pattern: /\b(?:biome-ignore|eslint-disable(?:-next-line|-line)?)\b/ },
   { id: 'type-suppress', label: 'TypeScript error suppression', pattern: /@ts-(?:expect-error|ignore|nocheck)\b/ },

@@ -19,12 +19,12 @@ k6 transpiles `.ts` on the fly — just run:
 k6 run --env BASE_URL=http://localhost:3000 tests/perf/templates/load.ts
 ```
 
-For IDE IntelliSense and type checking, install the k6 type definitions once — from `tests/perf/`, which holds the `tsconfig.json` (there is no `package.json` here, so `--no-save` keeps the repo clean; same as CI):
+For IDE IntelliSense and type checking, install the locked dependencies from `tests/perf/`, which holds the `tsconfig.json`, `package.json` and `package-lock.json` (the same lockfile is used by CI):
 
 ```bash
 cd tests/perf
-npm install --no-save typescript @types/k6
-npx tsc --noEmit -p tsconfig.json   # type-check without emitting (tsconfig.json has noEmit: true)
+npm ci --ignore-scripts --no-audit --no-fund
+npx --no-install tsc --noEmit -p tsconfig.json   # type-check without emitting (tsconfig.json has noEmit: true)
 ```
 
 ## Running

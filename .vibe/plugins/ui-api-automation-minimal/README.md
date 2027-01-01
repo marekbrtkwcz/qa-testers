@@ -15,6 +15,10 @@ This directory is a native project plugin discovered from `.vibe/plugins/` when 
 - `ui-api-automation-minimal:uiapi-min-framework-starter` — Sets up a minimal Playwright test project (config, folders, one smoke run) when the repository has no usable test framework, and reports the existing setup otherwise. Use in the…
 - `ui-api-automation-minimal:uiapi-min-planner` — Turns the exploration summaries into a short, prioritized test plan (P0 first) written to .ai-outputs/. Use as the planning step of the minimal UI + API pack.
 
+## Guides
+
+- [Minimal UI + API automation guide](GUIDE.md) — compact exploration, planning and implementation workflow.
+
 ## Knowledge
 
 - `ui-api-automation-minimal:ui-api-automation-minimal-guide` (documentation; no automatic path scope)
@@ -23,7 +27,7 @@ This directory is a native project plugin discovered from `.vibe/plugins/` when 
 
 Shared project configuration: `.vibe/config.toml`.
 
-- `qa_playwright` (source: `playwright`): `npx --yes @playwright/mcp@0.0.88 --caps vision,pdf,devtools,network,storage,config,testing --ignore-https-errors --timeout-action 30000 --timeout-navigation 180000 --timeout-settle 2000 --image-responses allow --snapshot-boxes --snapshot-mode full`
+- `qa_playwright` (source: `playwright`): `npx --yes @playwright/mcp@0.0.88 --caps vision,pdf,devtools,network,storage,config,testing --timeout-action 30000 --timeout-navigation 180000 --timeout-settle 2000 --image-responses allow --snapshot-boxes --snapshot-mode full`
 
 Vibe 3.2.10 subagents spawned from a named configuration do not inherit MCP; use the root conversation for MCP-dependent steps.
 

@@ -24,9 +24,9 @@ Before `bash`, `process.start`, or browser/k6/DevTools MCP tool calls contact a 
 }
 ```
 
-Localhost (`localhost`, `127.0.0.1`, `::1`, `0.0.0.0`, `*.local`, `*.internal`, `*.localhost`) is always allowed. Unlisted or expired external hosts are blocked with `decision: "deny"`.
+Loopback targets (`localhost`, `127.0.0.1`, `::1`, `0.0.0.0`, `*.localhost`) are always allowed. Names ending in `.local` or `.internal` can resolve to other machines and therefore require an authorization entry just like any other external host. Unlisted or expired external hosts are blocked with `decision: "deny"`.
 
-`.qa/authorized-targets.json` is **user-maintained**: the hook denies any agent `write_file`/`edit` of that file and common shell writes to it (`>`, `>>`, `tee`, `cp`, `install`, `mv`, `sed -i` in a `bash`/`process.start` command), and the deny message asks the user to add the entry. Reading the file is allowed, including with a redirect elsewhere (`cat .qa/authorized-targets.json 2>/dev/null`). An agent must never self-authorize a target.
+`.qa/authorized-targets.json` is **user-maintained**: the hook denies any agent `write_file`/`edit` of that file and common shell writes to it (`>`, `>>`, `tee`, `cp`, `install`, `mv`, `sed -i` in a `bash`/`process.start` command), and the deny message asks the user to add the entry. Reading the file is allowed, including with a redirect elsewhere (`cat .qa/authorized-targets.json 2>/dev/null`). An agent must never self-authorize a target. Write protection covers normalized path aliases, symlinks (including links to a not-yet-created target) and hardlinks; unrelated ordinary files remain allowed.
 
 ## Known limits
 

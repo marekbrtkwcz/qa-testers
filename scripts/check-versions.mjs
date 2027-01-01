@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Checks pinned versions in .vibe/config.toml and .github/workflows/validate.yml
+ * Checks pinned versions in .vibe/config.toml, CI and tests/<dir>/package.json
  * (plus tracked packages in docs/latest-versions.md) against upstream registries.
  *
  * Zero external dependencies — uses Node 26 built-in fetch.
@@ -56,6 +56,26 @@ function getProjectPins() {
   ];
 }
 
+function getActualPins() {
+  const pins = new Map();
+  const origins = new Map();
+  for (const directory of ['perf', 'a11y', 'api']) {
+    const manifestPath = `tests/${directory}/package.json`;
+    const manifest = JSON.parse(read(manifestPath));
+    for (const [pkg, version] of Object.entries(manifest.devDependencies || {})) {
+      if (pins.has(pkg) && pins.get(pkg) !== version) {
+        throw new Error(`conflicting ${pkg} versions: ${origins.get(pkg)}=${pins.get(pkg)} and ${manifestPath}=${version}`);
+      }
+      pins.set(pkg, version);
+      origins.set(pkg, manifestPath);
+    }
+  }
+  const workflow = read('.github/workflows/validate.yml');
+  const gitleaks = workflow.match(/gitleaks_(\d+\.\d+\.\d+)_linux_x64\.tar\.gz/)?.[1];
+  if (gitleaks) pins.set('gitleaks/gitleaks', gitleaks);
+  return pins;
+}
+
 const EXTRA_TRACKED = [
   { name: 'TypeScript', docKey: 'TypeScript', source: 'npm', pkg: 'typescript' },
   { name: 'Biome', docKey: 'Biome', source: 'npm', pkg: '@biomejs/biome' },
@@ -63,6 +83,7 @@ const EXTRA_TRACKED = [
   { name: 'Vitest', docKey: 'Vitest', source: 'npm', pkg: 'vitest' },
   { name: 'Zod', docKey: 'zod', source: 'npm', pkg: 'zod' },
   { name: '@types/k6', docKey: '@types/k6', source: 'npm', pkg: '@types/k6' },
+  { name: '@types/node', docKey: '@types/node', source: 'npm', pkg: '@types/node' },
   { name: '@axe-core/playwright', docKey: '@axe-core/playwright', source: 'npm', pkg: '@axe-core/playwright' },
   { name: 'oasdiff', docKey: 'oasdiff', source: 'github-release', pkg: 'oasdiff/oasdiff' },
   { name: 'osv-scanner', docKey: 'osv-scanner', source: 'github-release', pkg: 'google/osv-scanner' },
@@ -114,14 +135,15 @@ async function main() {
   const items = getProjectPins();
   if (!pinnedOnly) {
     const docVersions = parseDocsVersions();
+    const actualPins = getActualPins();
     for (const extra of EXTRA_TRACKED) {
       const matchedKey = [...docVersions.keys()].find((k) => k.toLowerCase().startsWith(extra.docKey.toLowerCase()));
       items.push({
         name: extra.name,
-        current: matchedKey ? docVersions.get(matchedKey) : '(not in doc)',
+        current: actualPins.get(extra.pkg) || (matchedKey ? docVersions.get(matchedKey) : '(not in doc)'),
         source: extra.source,
         pkg: extra.pkg,
-        pinned: false,
+        pinned: actualPins.has(extra.pkg),
       });
     }
   }

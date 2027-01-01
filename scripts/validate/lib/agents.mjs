@@ -253,13 +253,46 @@ function checkK6Version() {
   }
 }
 
-function smokeTestMcpServer(name, server, { timeoutMs = 30000, offlineHint = '' } = {}) {
+const MCP_PROTOCOL_VERSION = '2024-11-05';
+
+function isMcpInitializeResponse(response) {
+  if (!response || response.jsonrpc !== '2.0' || response.id !== 1 || response.error !== undefined) return false;
+  const result = response.result;
+  if (!result || typeof result !== 'object' || Array.isArray(result)) return false;
+  if (result.protocolVersion !== MCP_PROTOCOL_VERSION) return false;
+  const { capabilities, serverInfo } = result;
+  if (!capabilities || typeof capabilities !== 'object' || Array.isArray(capabilities)) return false;
+  return Boolean(
+    serverInfo
+    && typeof serverInfo === 'object'
+    && !Array.isArray(serverInfo)
+    && typeof serverInfo.name === 'string'
+    && serverInfo.name.trim()
+    && typeof serverInfo.version === 'string'
+    && serverInfo.version.trim()
+  );
+}
+
+function parseMcpInitializeResponse(output) {
+  for (const line of output.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    try {
+      const message = JSON.parse(line);
+      if (message?.id === 1) return message;
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
+function smokeTestMcpServer(name, server, { timeoutMs = 30000, offlineHint = '', skipIfMissing = true } = {}) {
   const initRequest = JSON.stringify({
     jsonrpc: '2.0',
     id: 1,
     method: 'initialize',
     params: {
-      protocolVersion: '2024-11-05',
+      protocolVersion: MCP_PROTOCOL_VERSION,
       capabilities: {},
       clientInfo: { name: 'qa-testers-validator', version: '0.1.0' },
     },
@@ -270,20 +303,21 @@ function smokeTestMcpServer(name, server, { timeoutMs = 30000, offlineHint = '' 
     timeout: timeoutMs,
   });
   if (result.error) {
-    if (result.error.code === 'ENOENT') {
+    if (result.error.code === 'ENOENT' && skipIfMissing) {
       console.log(`${server.command} not found on PATH; skipping ${name} MCP smoke test`);
       return;
     }
-    fail(`${name} MCP smoke test: failed to spawn: ${result.error.message}`);
+    fail(`${name} MCP smoke test: failed to spawn: ${result.error.message}${offlineHint}`);
+    return;
+  }
+  if (result.status !== 0) {
+    fail(`${name} MCP smoke test: exited ${result.status}. stderr: ${(result.stderr || '').slice(0, 500)}${offlineHint}`);
     return;
   }
   const output = result.stdout || '';
-  if (!output.includes('"result"') && !output.includes('"jsonrpc"')) {
-    fail(`${name} MCP smoke test: no JSON-RPC response in stdout. stderr: ${(result.stderr || '').slice(0, 500)}${offlineHint}`);
-    return;
-  }
-  if (!output.includes('"serverInfo"') && !output.includes('"protocolVersion"')) {
-    fail(`${name} MCP smoke test: response does not look like an initialize result. stdout: ${output.slice(0, 500)}`);
+  const response = parseMcpInitializeResponse(output);
+  if (!isMcpInitializeResponse(response)) {
+    fail(`${name} MCP smoke test: invalid initialize response. stdout: ${output.slice(0, 500)}${offlineHint}`);
     return;
   }
   console.log(`${name} MCP smoke test: OK (initialize handshake succeeded)`);
@@ -292,6 +326,7 @@ function smokeTestMcpServer(name, server, { timeoutMs = 30000, offlineHint = '' 
 function checkMcpSmokeTests(mcpServers) {
   // Sends a JSON-RPC initialize to configured MCP servers and expects a valid response.
   // Proves each MCP server starts with its pinned flags and speaks the protocol.
+  const smokeAll = process.argv.includes('--smoke-all-mcp');
   if (process.argv.includes('--skip-k6-mcp')) {
     console.log('k6 x mcp smoke test: skipped (--skip-k6-mcp)');
   } else {
@@ -302,11 +337,12 @@ function checkMcpSmokeTests(mcpServers) {
       smokeTestMcpServer('qa_k6', k6Server, {
         timeoutMs: 30000,
         offlineHint: ' (k6 x mcp needs network access on every run for automatic extension resolution — offline it exits 107 before the handshake, even with a warm build cache; in offline environments rerun with --skip-k6-mcp)',
+        skipIfMissing: !smokeAll,
       });
     }
   }
 
-  if (process.argv.includes('--smoke-all-mcp')) {
+  if (smokeAll) {
     for (const name of ['qa_playwright', 'qa_chrome_devtools']) {
       const server = mcpServers.get(name);
       if (!server) {
@@ -316,9 +352,32 @@ function checkMcpSmokeTests(mcpServers) {
       smokeTestMcpServer(name, server, {
         timeoutMs: 60000,
         offlineHint: ' (npx MCP servers may need network access on first run to download the pinned package)',
+        skipIfMissing: false,
       });
     }
   }
 }
 
-export { checkAgents, checkMcp, checkMcpReadmeDocs, checkVersionDocs, parseK6Version, compareNumericVersions, checkK6Version, smokeTestMcpServer, checkMcpSmokeTests };
+function checkMcpSmokeTestHarness() {
+  const validResponse = `console.log(JSON.stringify({jsonrpc:'2.0',id:1,result:{protocolVersion:'2024-11-05',capabilities:{},serverInfo:{name:'self-test',version:'1'}}}));`;
+  const cases = [
+    ['non-zero exit', `${validResponse}process.exit(7);`, 1],
+    ['JSON-RPC error', `console.log(JSON.stringify({jsonrpc:'2.0',id:1,error:{code:-1,message:'expected self-test error'}}));`, 1],
+    ['malformed result', `console.log(JSON.stringify({id:1,result:{protocolVersion:'not-a-version',serverInfo:true}}));`, 1],
+    ['valid response', validResponse, 0],
+  ];
+  for (const [name, source, expectedErrors] of cases) {
+    const errorOffset = errors.length;
+    smokeTestMcpServer(`validator self-test ${name}`, {
+      command: process.execPath,
+      args: ['-e', source],
+    }, { skipIfMissing: false });
+    const captured = errors.splice(errorOffset);
+    counts.scriptChecks += 1;
+    if (captured.length !== expectedErrors) {
+      fail(`MCP smoke test harness: ${name} expected ${expectedErrors} validation error(s), got ${captured.length}`);
+    }
+  }
+}
+
+export { checkAgents, checkMcp, checkMcpReadmeDocs, checkVersionDocs, parseK6Version, compareNumericVersions, checkK6Version, isMcpInitializeResponse, parseMcpInitializeResponse, smokeTestMcpServer, checkMcpSmokeTests, checkMcpSmokeTestHarness };

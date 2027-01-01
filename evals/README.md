@@ -5,7 +5,7 @@ Central convention for this collection (chosen per the case-file schema in
 `evals/<name>.cases.jsonl`, one JSON object per line, so cases can be added in a
 diff-friendly way and filtered with ordinary tools.
 
-`node scripts/validate.mjs` enforces the format: every line must parse as JSON, case `id`s must be non-empty and unique, `asset` / `expect_active` / `expect_inactive` must reference real skills, and `evals/*.py` is syntax-checked with `python3` (`ast.parse`, no bytecode written; skipped when python3 is not on PATH, the same optional-tool pattern as the k6 checks).
+`node scripts/validate.mjs` enforces the format: every line must parse as JSON, case `id`s must be non-empty and unique, `asset` / `expect_active` / `expect_inactive` must reference real skills, and `evals/*.py` is syntax-checked with `python3` (`ast.parse`, no bytecode written; skipped when python3 is not on PATH, the same optional-tool pattern as the k6 checks). Offline `test_*.py` unit tests are also discovered and run with `unittest` when Python is available.
 
 ## Suites
 

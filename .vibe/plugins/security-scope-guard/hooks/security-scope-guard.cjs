@@ -20,7 +20,6 @@ const path = require('path');
 
 const URL_RE = /\b(?:https?|wss?):\/\/([^\s/"'<>`]+)/gi;
 const WRITE_TOOL_RE = /(^|[._])(write_file|edit)$|file_system[._](write_file|edit)/i;
-const AUTHORIZED_TARGETS_RE = /(?:^|\/)\.qa\/authorized-targets\.json$/i;
 
 // The authorization file as a shell word: bare, quoted, or behind a path prefix.
 const TARGETS_TAIL = String.raw`\.qa/authorized-targets\.json(?![\w.-])["']?`;
@@ -38,7 +37,7 @@ const SHELL_WRITE_RES = [
 function isAlwaysAllowedHost(hostname) {
   const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
   if (['localhost', '127.0.0.1', '::1', '0.0.0.0'].includes(host)) return true;
-  if (host.endsWith('.local') || host.endsWith('.internal') || host.endsWith('.localhost')) return true;
+  if (host.endsWith('.localhost')) return true;
   return false;
 }
 
@@ -95,6 +94,65 @@ function deny(reason) {
   process.exit(0);
 }
 
+function pathsEqual(left, right) {
+  return process.platform === 'win32'
+    ? left.toLowerCase() === right.toLowerCase()
+    : left === right;
+}
+
+function resolvePathWithLinks(candidate) {
+  const absolute = path.resolve(candidate);
+  const { root } = path.parse(absolute);
+  const components = (value) => value.slice(root.length).split(path.sep).filter(Boolean);
+  let current = root;
+  let pending = components(absolute);
+  const seen = new Set();
+  let links = 0;
+  while (pending.length) {
+    current = path.join(current, pending.shift());
+    let stat;
+    try {
+      stat = fs.lstatSync(current);
+    } catch (error) {
+      if (error.code === 'ENOENT') return path.join(current, ...pending);
+      return null;
+    }
+    if (!stat.isSymbolicLink()) continue;
+    const key = process.platform === 'win32' ? current.toLowerCase() : current;
+    if (seen.has(key) || ++links > 40) return null;
+    seen.add(key);
+    let target;
+    try {
+      target = fs.readlinkSync(current);
+    } catch {
+      return null;
+    }
+    const resolvedTarget = path.resolve(path.dirname(current), target);
+    const targetRoot = path.parse(resolvedTarget).root;
+    current = targetRoot;
+    pending = [...resolvedTarget.slice(targetRoot.length).split(path.sep).filter(Boolean), ...pending];
+  }
+  return current;
+}
+
+function isAuthorizedTargetsPath(file, cwd) {
+  if (!file) return false;
+  const expected = path.resolve(cwd, '.qa', 'authorized-targets.json');
+  const candidate = path.resolve(cwd, file);
+  if (pathsEqual(candidate, expected)) return true;
+  const resolvedCandidate = resolvePathWithLinks(candidate);
+  const resolvedExpected = resolvePathWithLinks(expected);
+  if (!resolvedCandidate || !resolvedExpected) return true;
+  if (pathsEqual(resolvedCandidate, resolvedExpected)) return true;
+  try {
+    const candidateStat = fs.statSync(candidate);
+    const expectedStat = fs.statSync(expected);
+    return candidateStat.dev === expectedStat.dev && candidateStat.ino === expectedStat.ino;
+  } catch (error) {
+    return error.code !== 'ENOENT';
+  }
+}
+
 let payload = {};
 try {
   payload = JSON.parse(fs.readFileSync(0, 'utf8'));
@@ -104,11 +162,12 @@ try {
 
 const toolName = String(payload.tool_name || '');
 const toolInput = payload.tool_input || {};
+const cwd = payload.cwd || process.cwd();
 
 // Job 1: the authorization file itself is user-maintained; agents may not write it.
 if (WRITE_TOOL_RE.test(toolName)) {
   const file = String(toolInput.file_path || toolInput.path || '');
-  if (AUTHORIZED_TARGETS_RE.test(file.replace(/\\/g, '/'))) {
+  if (isAuthorizedTargetsPath(file, cwd)) {
     deny('security-scope-guard: writing .qa/authorized-targets.json is not allowed — an agent must not self-authorize targets. Ask the user to add or update the entry; the user maintains this file.');
   }
   // Ordinary file writes are not host-checked (see header comment).
@@ -126,7 +185,6 @@ const texts = collectStrings(toolInput);
 const hosts = extractHosts(texts).filter((h) => !isAlwaysAllowedHost(h));
 if (!hosts.length) process.exit(0);
 
-const cwd = payload.cwd || process.cwd();
 const todayIso = process.env.SECURITY_SCOPE_GUARD_TODAY || new Date().toISOString().slice(0, 10);
 const { targets } = loadAuthorizedTargets(cwd);
 

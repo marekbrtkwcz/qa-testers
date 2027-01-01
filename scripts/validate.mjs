@@ -7,7 +7,7 @@
 import { errors, counts } from './validate/lib/util.mjs';
 import { checkPlugins, checkGuideReferences, checkRepoPathReferences, checkGeneratedArtifacts, checkResources } from './validate/lib/plugins.mjs';
 import { checkSkills, checkAlwaysOnInvariantParity, checkRules, checkKnowledgeSync, checkKnowledgeHostConstraints, checkSkillsIndex, checkSkillTriggerCollisions } from './validate/lib/skills.mjs';
-import { checkAgents, checkMcp, checkMcpReadmeDocs, checkVersionDocs, checkK6Version, checkMcpSmokeTests } from './validate/lib/agents.mjs';
+import { checkAgents, checkMcp, checkMcpReadmeDocs, checkVersionDocs, checkK6Version, checkMcpSmokeTests, checkMcpSmokeTestHarness } from './validate/lib/agents.mjs';
 import { checkEvals } from './validate/lib/evals.mjs';
 import { checkHooks, checkHookMatchCoverage, checkHookSmokeTests } from './validate/lib/hooks.mjs';
 import { checkRepoScripts } from './validate/lib/repo-scripts.mjs';
@@ -23,6 +23,7 @@ try {
   checkVersionDocs(mcpServers);
   checkK6Version();
   checkMcpSmokeTests(mcpServers);
+  checkMcpSmokeTestHarness();
   checkGeneratedArtifacts();
   checkResources();
   checkRepoPathReferences();

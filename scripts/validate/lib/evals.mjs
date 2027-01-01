@@ -77,6 +77,19 @@ function checkEvals(skillsByName) {
       fail(`${path.relative(root, file)}: Python syntax error: ${lastLine}`);
     }
   }
+  const testFiles = pythonFiles.filter((file) => path.basename(file).startsWith('test_'));
+  if (testFiles.length) {
+    const result = spawnSync('python3', ['-m', 'unittest', 'discover', '-s', evalsDir, '-p', 'test_*.py'], {
+      cwd: root,
+      encoding: 'utf8',
+      timeout: 60000,
+      env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' },
+    });
+    counts.scriptChecks += 1;
+    if (result.error || result.status !== 0) {
+      fail(`eval Python unit tests failed: ${result.error?.message || `${result.stdout || ''}\n${result.stderr || ''}`}`);
+    }
+  }
 }
 
 export { checkEvals };
