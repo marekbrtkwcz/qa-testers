@@ -39,9 +39,9 @@ The full protocol is in `.vibe/plugins/ai-quality/skills/testing-agent-skills/SK
 
 Preparation assets for `collide-small-diff-quick-review` are documented in
 `evals/PILOT.md`: a fixture, corrected goal and verdict, the source-tree
-`evals/plugin_snapshot.py` utility, and a manual runbook/recording template. An
-initial executable runner was removed after safety review; no runner or behavioural
-run records exist.
+`evals/plugin_snapshot.py` utility, and the `evals/pilot.py` runner. By default the
+runner only checks the setup against an offline stub (`evals/pilot_stub.py`); paid
+sessions need `--real` and explicit budgets. No behavioural run records exist.
 
 Prompts are written in Polish, matching how this collection's user actually
 types; each case's `notes` carries an English gloss. Because unslop-tests and

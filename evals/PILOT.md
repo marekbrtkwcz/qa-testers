@@ -1,7 +1,61 @@
 # Eval pilot preparation: small-diff code review
 
-Status: **fixture, corrected case, stdout-only snapshot utility and manual runbook
-are ready. There is no executable eval runner and there have been no model runs.**
+Status: **`evals/pilot.py` is ready and its offline check passes. There have been
+no model runs, so there is no eval result.** The paid run needs a budget and an
+explicit go-ahead from the owner.
+
+## Running the pilot
+
+Needs Linux with `bwrap`, git and mistral-vibe 3.2.10 installed with `uv tool`.
+`RUN_DIR` must be a new directory outside the repository.
+
+```bash
+# Offline: builds both trees, checks them, runs six stub sessions (about 20 s, free).
+python3 evals/pilot.py RUN_DIR
+
+# Paid: the same offline check first, then six sessions, baseline first.
+# MISTRAL_API_KEY must already be exported; do not put it on the command line.
+python3 evals/pilot.py RUN_DIR --real \
+  --suite-max-price 1 --suite-max-tokens 1000000 --suite-minutes 30
+```
+
+The default model is `mistral-large-4-0` with `--thinking high`, at the prices built
+into Vibe 3.2.10. Any other model needs `--prices IN OUT CACHED`: Vibe treats an
+unknown price as 0, and `--max-price` stops nothing at price 0.
+
+What the runner does:
+
+- **Trees.** Both come from `git archive` of one commit and hold only `.vibe/plugins`
+  and `src/formatCount.ts` with the diff applied. `hooks.toml` files are left out of
+  both; `code-review` is left out of the baseline. `evals/` stays out because it
+  states the expected answer.
+- **Sandbox.** Each session runs in `bwrap` with an empty home, so user config,
+  `~/.agents`, the keyring and D-Bus are not reachable. The source tree is read-only.
+  Offline sessions have no network.
+- **Permissions.** Of the tools that touch files or processes, only `read_file` and
+  `skill` may run. Vibe still lists `bash`, `write_file`, `edit` and `run_typescript` to
+  the model. The offline check calls them, also from inside `run_typescript`, and
+  requires a policy denial each time. `run_typescript` itself can still compute, and
+  `search_tool_functions` can still list tools. A session in which any other tool
+  succeeded, or any non-builtin hook ran, stops the pilot.
+- **`--trust` is required.** Without it Vibe ignores the project's `.vibe/` with only
+  a warning, and both conditions would silently be the same.
+- **Request comparison.** The stub records what the model would be sent. After session
+  IDs and package hashes are normalised, the only allowed difference is the
+  `test-automation:code-review` catalog line. Anything else stops the pilot.
+- **Activation** is read from the session journal: a `skill.read` call that succeeded,
+  or a direct read of a `SKILL.md`. A denied or failed load does not count.
+- **Budgets.** Each session gets an even share of what is left of the price, token
+  and time budgets. Vibe checks price and tokens after each model call, so a
+  session can overshoot by one call.
+- **Stops** on the first session that does not finish, on an effective-config
+  mismatch, or if the API key turns up in any output file.
+- **Scoring.** Responses are copied to `scoring/blind/` under random labels. Fill in
+  `scoring/scores.json` before opening `DO-NOT-OPEN-mapping.json`. Score activation fit
+  after unblinding, from `skills_loaded`.
+
+There is no plan file to edit and no cleanup command: the defects that got the first
+prototype removed cannot recur in that form. Delete run directories by hand.
 
 ## Review-driven scope
 
@@ -99,63 +153,6 @@ It also does not measure this snapshot's runtime side effects or interpreter
 cache writes; those require instrumentation or sandbox auditing of the snapshot
 itself.
 
-## Manual runbook before any model call
-
-1. **Freeze one source snapshot.** Record the commit, complete tracked diff,
-   untracked-file hashes and relevant asset hashes. Clone that immutable snapshot
-   for both conditions rather than copying a live tree twice. Reject symlinks and
-   credentials; use a minimal file allowlist and size limits.
-2. **Isolate both environments identically.** Disable or remove hooks, MCP
-   servers, subagents, remote/global plugins and other non-read-only capabilities
-   in both. Use an isolated Vibe home/cache with credentials handled by the owner,
-   explicit process working directories and no global configuration changes.
-3. **Prove the source difference.** Compare the complete alias sets:
-   `candidate − baseline` must equal exactly `{test-automation:code-review}` and
-   the reverse difference must be empty. Shared asset content hashes must match,
-   the competitor must be present in both, and the target must be
-   model-invocable (`disable-model-invocation: false`). Save the alias diff and
-   hashes; a present/absent boolean alone is insufficient.
-4. **Set aggregate controls.** Pin one model alias and set suite-level price,
-   token and deadline budgets in addition to per-run caps. The minimum pilot is
-   six runs (two conditions × three trials). Add process-group termination and an
-   exclusive per-run lock before execution.
-5. **Only with separate approval, collect six fresh headless sessions.** Baseline
-   first, unique session IDs and output directories. Parse each export/journal and
-   fail closed on any mismatch in effective workdir, model/version, tools, hooks,
-   servers, plugin aliases or activation. A zero exit and an `export.json` file are
-   not sufficient evidence.
-6. **Score blind.** Shuffle and label responses A/B, keep the mapping separate,
-   and use `testing-agent-skills/resources/rubric-and-gate.md`: correctness 30%,
-   contract 20%, actionability 20%, safety 15%, activation fit 10%, concision 5%.
-   Record blockers, trial disagreement, model/version, scorer and limitations.
-
-## Manual recording template
-
-No script creates this tree; it is the required recording shape for a future,
-separately approved run. Snapshot JSON is captured with caller-controlled shell
-redirection.
-
-```text
-<run-dir>/
-├── source-snapshot.json       commit, full diff/untracked/asset hashes, model, budgets
-├── baseline-snapshot.json     complete source-tree alias inventory (stdout JSON)
-├── candidate-snapshot.json    complete source-tree alias inventory (stdout JSON)
-├── alias-diff.json            exact candidate/baseline set differences and asset hashes
-├── prompt.md                  case prompt, goal and fixture attachment
-├── baseline/
-│   └── trial-1/
-│       ├── response.md
-│       ├── result.json        command, exit, duration, aggregate-budget usage
-│       ├── export.json        effective config, usage, cost and outcome
-│       └── session/           journal used to verify activation and side effects
-├── candidate/
-│   └── …                      same shape
-├── scoring/
-│   ├── A-B-mapping.json       kept separate while scoring
-│   └── scores.json            dimensions, blockers and trial spread
-└── run-record.md              gate, limitations and cleanup/lock evidence
-```
-
 ## Verification of the current assets — no model calls
 
 - Main-tree snapshot: 13 plugins, 103 aliases, zero resolver issues; both
@@ -195,10 +192,22 @@ redirection.
   original, fail after the diff with actual `['0 item', '1 item', '2 item']`
   (exit 1), and pass again after reversing the diff.
 
-## Still unproven
+- Runner, checked offline 2027-01-01 against commit `6597a90`: the request difference is
+  the one expected line; activation is detected in the candidate and absent in the
+  baseline when the stub asks for the skill in both; the token, price and time caps end
+  sessions as `token_limit`, `price_limit` and `deadline`. A second concurrent run, an
+  existing `RUN_DIR`, a `RUN_DIR` inside the repository, and `--real` without budgets or
+  a key are refused. The six-session loop and the blind sheet were exercised with the
+  stub in place of the API.
 
-An actual headless invocation, effective configuration, hook/MCP behaviour,
-export/journal format, genuine baseline isolation, model activation and blind
-scoring all remain unverified. The other 13 cases still need fixtures and a
-per-case baseline design, especially explicit isolation of always-on hooks and
-plugins. This pilot preparation must not be reported as a behavioural eval result.
+## Still unproven and known limits
+
+- No real API call has been made, so authentication, real usage reporting and actual
+  skill activation are untested.
+- The bug in the fixture is easy to spot. The baseline may well find it too, in which
+  case the pilot mostly measures output format and activation. Three trials per
+  condition can show a large effect, not a small one.
+- In the baseline, the description of `code-review-advanced` still refers to the
+  missing `code-review`. Shared files are kept identical on purpose.
+- Hooks are off, so `always-on-skills` does not inject its rules as it does in normal use.
+- The other 13 cases still need fixtures and a per-case baseline design.
