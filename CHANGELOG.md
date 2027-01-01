@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Eval pilot runner**: `evals/pilot.py` prepares and checks the `collide-small-diff-quick-review` pilot against an offline stub (`evals/pilot_stub.py`) in a `bwrap` sandbox; six paid sessions run only with `--real` and explicit price, token and time budgets. No model runs yet. Usage and limits: `evals/PILOT.md`.
 - **Repo tooling & validator hardening (`scripts/`)**:
   - `scripts/validate.mjs`: generalized MCP smoke testing (`smokeTestMcpServer` / `checkMcpSmokeTests`) with `--smoke-all-mcp` to verify JSON-RPC `initialize` handshakes for `qa_playwright` and `qa_chrome_devtools` alongside `qa_k6`; enabled `--smoke-all-mcp` in `.github/workflows/validate.yml`.
   - `scripts/check-versions.mjs`: zero-dependency Node 26 script checking project pins (`.vibe/config.toml`, `.github/workflows/validate.yml`) and tracked packages in `docs/latest-versions.md` against npm registry, Node.js dist index, and GitHub Releases (`--pinned-only`, `--json`, `--fail-on-outdated`).
