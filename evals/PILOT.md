@@ -1,8 +1,9 @@
 # Eval pilot preparation: small-diff code review
 
-Status: **`evals/pilot.py` is ready and its offline check passes. There have been
-no model runs, so there is no eval result.** The paid run needs a budget and an
-explicit go-ahead from the owner.
+Status: **run once, on 2027-01-01** (six sessions, $0.11). Both conditions found the
+bug; the skill changed the form of the review. Record and limits:
+`evals/runs/2027-01-01-small-diff-quick-review.md`. Every further paid run
+needs a budget and an explicit go-ahead from the owner.
 
 ## Running the pilot
 
@@ -202,11 +203,10 @@ itself.
 
 ## Still unproven and known limits
 
-- No real API call has been made, so authentication, real usage reporting and actual
-  skill activation are untested.
-- The bug in the fixture is easy to spot. The baseline may well find it too, in which
-  case the pilot mostly measures output format and activation. Three trials per
-  condition can show a large effect, not a small one.
+- The bug in the fixture is easy to spot: the baseline found it in all three trials, so
+  the pilot mostly measures output format and activation. Three trials per condition
+  can show a large effect, not a small one.
+- Random labels do not hide the condition: the skill's output format gives it away.
 - In the baseline, the description of `code-review-advanced` still refers to the
   missing `code-review`. Shared files are kept identical on purpose.
 - Hooks are off, so `always-on-skills` does not inject its rules as it does in normal use.
